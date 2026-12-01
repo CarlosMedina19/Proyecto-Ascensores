@@ -156,6 +156,24 @@ class PruebasServicioComercialTest extends TestCase
             ->assertStatus(429);
     }
 
+    public function test_el_qr_es_publico_aunque_quien_escanea_tenga_la_sesion_abierta(): void
+    {
+        RateLimiter::clear('qr-ip|127.0.0.1');
+        $usuarioCliente = $this->crearUsuario('cliente', ['nombre' => 'Lucía Pardo']);
+        $ruta = "/api/v1/publico/ascensores/{$this->equipo->codigo_qr}/reportes";
+
+        // Con sesión también pide el contacto y no acepta elegir otro ascensor ni técnico.
+        $this->actingAs($usuarioCliente, 'sanctum')
+            ->postJson($ruta, ['tipo' => 'falla', 'equipo_id' => $this->equipo->id])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['equipo_id', 'reportante_nombre', 'reportante_telefono'], 'errores');
+
+        $this->actingAs($usuarioCliente, 'sanctum')
+            ->postJson($ruta, ['tipo' => 'falla', 'reportante_nombre' => 'Lucía Pardo', 'reportante_telefono' => '3001234567'])
+            ->assertCreated();
+        $this->assertSame('qr', Emergencia::firstOrFail()->origen);
+    }
+
     public function test_la_emergencia_avanza_por_estados_y_mide_el_tiempo_de_respuesta(): void
     {
         $tecnico = $this->crearTecnico();

@@ -16,7 +16,8 @@ class ReportarEmergenciaRequest extends FormRequest
 
     public function rules(): array
     {
-        $publico = $this->user() === null;
+        // El QR de la cabina (ruta con {codigo}) siempre es público, aunque quien escanea tenga la sesión abierta.
+        $publico = $this->route('codigo') !== null || $this->user() === null;
 
         return [
             'equipo_id' => [$publico ? 'prohibited' : 'required', 'integer', Rule::exists('equipos', 'id')->whereNull('deleted_at')],

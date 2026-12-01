@@ -5297,7 +5297,7 @@ a {
   color: var(--color-exito);
 }
 
-.reporte-publico__recibido h1 {
+.reporte-publico__recibido h2 {
   font: 600 24px/1.2 var(--fuente-titulos);
   margin: 8px 0 0;
 }

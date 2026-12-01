@@ -6,7 +6,7 @@ import { useAutenticacion } from '../../contexto/AutenticacionContexto';
 import { useNotificar } from '../../contexto/NotificacionesContexto';
 import { useFormulario } from '../../hooks/useFormulario';
 import { Alerta, Cargando } from '../../componentes/Basicos';
-import { CampoArea } from '../../componentes/Campos';
+import { CampoArea, CampoTexto } from '../../componentes/Campos';
 import { Marca } from '../../componentes/Marca';
 import { TIPOS_EMERGENCIA } from '../../utilidades/servicio';
 import { fecha } from '../../utilidades/formato';
@@ -71,7 +71,7 @@ function ReporteAnomalia({ equipoId, alVolver }) {
     return (
       <div className="reporte-publico__recibido" role="status">
         <CircleCheck size={40} aria-hidden="true" />
-        <h1>Anomalía reportada</h1>
+        <h2>Anomalía reportada</h2>
         <p>{recibido.mensaje}</p>
         <Link to={`/emergencias/${recibido.datos.id}`} className="boton boton--bloque">
           Ver el seguimiento
@@ -103,6 +103,109 @@ function ReporteAnomalia({ equipoId, alVolver }) {
         Volver
       </button>
     </form>
+  );
+}
+
+/**
+ * Reporte de emergencia de cualquier persona que escanea el QR, sin iniciar sesión. Pide un nombre y un
+ * teléfono para que el técnico pueda llamar; si la persona tiene sesión, se llenan con sus datos.
+ */
+function ReporteVisitante({ codigo, usuario, alVolver }) {
+  const [recibido, setRecibido] = useState(null);
+  const { datos, cambiar, error, mensajeError, enviando, enviar } = useFormulario({
+    tipo: '',
+    descripcion: '',
+    reportante_nombre: usuario?.nombre ?? '',
+    reportante_telefono: usuario?.telefono ?? '',
+  });
+
+  async function alEnviar(evento) {
+    evento.preventDefault();
+    const r = await enviar(() =>
+      publico.reportar(codigo, {
+        tipo: datos.tipo,
+        personas_atrapadas: datos.tipo === 'atrapamiento',
+        descripcion: datos.descripcion || null,
+        reportante_nombre: datos.reportante_nombre,
+        reportante_telefono: datos.reportante_telefono,
+      }),
+    );
+    if (r) setRecibido(r);
+  }
+
+  if (recibido) {
+    return (
+      <div className="reporte-publico__recibido" role="status">
+        <CircleCheck size={40} aria-hidden="true" />
+        <h2>Recibimos su reporte</h2>
+        <p>{recibido.mensaje}</p>
+        <p className="texto-suave">
+          Número de seguimiento: <b>{recibido.datos.numero}</b>
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <form className="formulario" onSubmit={alEnviar} noValidate>
+      <h2 className="reporte-publico__titulo">Reportar emergencia</h2>
+      <Alerta>{mensajeError}</Alerta>
+      <fieldset className="reporte-publico__tipos">
+        <legend>¿Qué pasa?</legend>
+        {Object.entries(TIPOS_EMERGENCIA).map(([valor, texto]) => (
+          <label key={valor} className={`reporte-publico__tipo${datos.tipo === valor ? ' activo' : ''}${valor === 'atrapamiento' ? ' urgente' : ''}`}>
+            <input type="radio" name="tipo" value={valor} checked={datos.tipo === valor} onChange={() => cambiar('tipo')(valor)} />
+            {valor === 'atrapamiento' && <Siren size={18} aria-hidden="true" />}
+            {texto}
+          </label>
+        ))}
+        {error('tipo') && <span className="campo__error">Elija qué pasa con el ascensor.</span>}
+      </fieldset>
+      {datos.tipo === 'atrapamiento' && (
+        <Alerta tipo="alerta">Si hay personas atrapadas, no intente abrir las puertas. Hable con ellas por el citófono y espere al técnico.</Alerta>
+      )}
+      <CampoTexto etiqueta="Su nombre" obligatorio autoComplete="name" valor={datos.reportante_nombre} alCambiar={cambiar('reportante_nombre')} error={error('reportante_nombre')} />
+      <CampoTexto
+        etiqueta="Teléfono de contacto"
+        obligatorio
+        tipo="tel"
+        autoComplete="tel"
+        valor={datos.reportante_telefono}
+        alCambiar={cambiar('reportante_telefono')}
+        error={error('reportante_telefono')}
+        ayuda="Lo llamaremos si necesitamos más información."
+      />
+      <CampoArea etiqueta="Detalles (opcional)" rows={3} valor={datos.descripcion} alCambiar={cambiar('descripcion')} error={error('descripcion')} placeholder="Piso, ruido, puertas…" />
+      <button type="submit" className="boton boton--peligro boton--bloque boton--alto" disabled={enviando || !datos.tipo}>
+        {enviando ? 'Enviando…' : 'Enviar reporte'}
+      </button>
+      <button type="button" className="boton boton--secundario boton--bloque" onClick={alVolver} disabled={enviando}>
+        Volver
+      </button>
+    </form>
+  );
+}
+
+/** Lo que ve quien no es técnico: el botón de emergencia y, sin sesión, el acceso para técnicos. */
+function OpcionesVisitante({ codigo, usuario }) {
+  const [reportando, setReportando] = useState(false);
+
+  if (reportando) return <ReporteVisitante codigo={codigo} usuario={usuario} alVolver={() => setReportando(false)} />;
+
+  return (
+    <div className="opciones-qr">
+      <button type="button" className="boton boton--peligro boton--bloque boton--alto" onClick={() => setReportando(true)}>
+        <Siren size={18} aria-hidden="true" /> Reportar emergencia
+      </button>
+      <p className="texto-pequeno texto-suave" style={{ margin: '-4px 0 0', textAlign: 'center' }}>
+        Úselo si el ascensor falla o hay personas atrapadas. No necesita iniciar sesión.
+      </p>
+      {!usuario && (
+        <Link to="/iniciar-sesion" state={{ desde: `/reportar/${codigo}` }} className="reporte-publico__acceso">
+          <LogIn size={15} aria-hidden="true" /> ¿Es técnico de SIGMA? Inicie sesión
+        </Link>
+      )}
+    </div>
   );
 }
 
@@ -157,8 +260,8 @@ function OpcionesTecnico({ codigo }) {
 }
 
 /**
- * Página que abre el QR pegado en la cabina. Cualquier persona ve el estado del ascensor; un técnico
- * con sesión puede iniciar el mantenimiento o reportar una anomalía.
+ * Página que abre el QR pegado en la cabina. Cualquier persona ve el estado del ascensor y puede reportar
+ * una emergencia sin iniciar sesión; un técnico con sesión puede iniciar el mantenimiento o reportar una anomalía.
  */
 export default function ReportarFalla() {
   const { codigo } = useParams();
@@ -184,15 +287,7 @@ export default function ReportarFalla() {
         ) : (
           <>
             <EstadoAscensor ascensor={ascensor} />
-            {esTecnico ? (
-              <OpcionesTecnico codigo={codigo} />
-            ) : (
-              !usuario && (
-                <Link to="/iniciar-sesion" state={{ desde: `/reportar/${codigo}` }} className="reporte-publico__acceso">
-                  <LogIn size={15} aria-hidden="true" /> ¿Es técnico de SIGMA? Inicie sesión
-                </Link>
-              )
-            )}
+            {esTecnico ? <OpcionesTecnico codigo={codigo} /> : <OpcionesVisitante codigo={codigo} usuario={usuario} />}
           </>
         )}
       </div>

@@ -54,16 +54,42 @@ afterEach(() => {
 describe('QR del ascensor', () => {
   const ASCENSOR = { codigo: 'ASC-002', nombre: 'Ascensor 2', edificio: 'Torre A', estado: 'activo', tipo: 'Pasajeros', paradas: 18, proximo_mantenimiento: '2026-11-20' };
 
-  it('un visitante solo ve el estado del ascensor', async () => {
+  it('un visitante ve el estado del ascensor y el botón de emergencia, sin las opciones del técnico', async () => {
     simularApi({ 'GET /publico/ascensores/abc123': { datos: ASCENSOR } });
     montar(<ReportarFalla />, '/reportar/abc123', '/reportar/:codigo');
 
     expect(await screen.findByText('Ascensor ASC-002')).toBeInTheDocument();
     expect(screen.getByText('En servicio')).toBeInTheDocument();
     expect(screen.getByText('Pasajeros')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Reportar emergencia/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Realizar mantenimiento/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Reportar anomalía/ })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Es técnico de SIGMA/ })).toHaveAttribute('href', '/iniciar-sesion');
+  });
+
+  it('un visitante reporta una emergencia sin iniciar sesión', async () => {
+    const llamadas = simularApi({
+      'GET /publico/ascensores/abc123': { datos: ASCENSOR },
+      'POST /publico/ascensores/abc123/reportes': [
+        { datos: { numero: 'EM-2026-00010', minutos_objetivo: 30 }, mensaje: 'Recibimos su reporte EM-2026-00010. Un técnico va en camino.' },
+        201,
+      ],
+    });
+    montar(<ReportarFalla />, '/reportar/abc123', '/reportar/:codigo');
+    const usuario = userEvent.setup();
+
+    await usuario.click(await screen.findByRole('button', { name: /Reportar emergencia/ }));
+    await usuario.click(screen.getByLabelText('Personas atrapadas'));
+    expect(screen.getByText(/no intente abrir las puertas/)).toBeInTheDocument();
+    await usuario.type(screen.getByLabelText(/Su nombre/), 'Laura Gómez');
+    await usuario.type(screen.getByLabelText(/Teléfono de contacto/), '3001234567');
+    await usuario.click(screen.getByRole('button', { name: 'Enviar reporte' }));
+
+    expect(await screen.findByText('Recibimos su reporte')).toBeInTheDocument();
+    expect(screen.getByText('EM-2026-00010')).toBeInTheDocument();
+    const envio = llamadas.find((l) => l.clave === 'POST /publico/ascensores/abc123/reportes');
+    expect(envio.cuerpo).toMatchObject({ tipo: 'atrapamiento', personas_atrapadas: true, reportante_nombre: 'Laura Gómez', reportante_telefono: '3001234567' });
+    expect(llamadas.some((l) => l.clave === 'POST /emergencias')).toBe(false);
   });
 
   it('el técnico con sesión inicia el mantenimiento o reporta una anomalía', async () => {
