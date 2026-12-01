@@ -89,6 +89,29 @@ class NotificacionService
             ->get();
     }
 
+    /**
+     * Emergencias de un ascensor: administradores, supervisores y coordinadores, más los usuarios del cliente
+     * dueño del ascensor. A todos les llega en vivo a la campana del panel.
+     *
+     * @return Collection<int, Usuario>
+     */
+    public function destinatariosEmergencia(Equipo $equipo): Collection
+    {
+        $clienteId = $equipo->edificio?->cliente_id;
+
+        return Usuario::query()
+            ->where('activo', true)
+            ->where(function ($consulta) use ($clienteId) {
+                $consulta->whereHas('rol', fn ($rol) => $rol->whereIn('nombre', ['administrador', 'supervisor', 'coordinador']));
+                if ($clienteId) {
+                    $consulta->orWhere(fn ($cliente) => $cliente
+                        ->whereHas('rol', fn ($rol) => $rol->where('nombre', 'cliente'))
+                        ->where('cliente_id', $clienteId));
+                }
+            })
+            ->get();
+    }
+
     /** Personal que recibe las alertas de contratos: administrador, coordinador y contador. */
     public function destinatariosContratos(): Collection
     {

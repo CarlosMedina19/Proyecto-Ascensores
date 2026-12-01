@@ -39,6 +39,13 @@ export default function Emergencias() {
     return () => clearInterval(reloj);
   }, [filtros.estado, recargar]);
 
+  // Y al instante cuando llega por WebSocket el aviso de una emergencia (lo anuncia la campana).
+  useEffect(() => {
+    const alAviso = (evento) => evento.detail?.tipo?.includes('Emergencia') && recargar();
+    window.addEventListener('sigma:notificacion', alAviso);
+    return () => window.removeEventListener('sigma:notificacion', alAviso);
+  }, [recargar]);
+
   return (
     <>
       <EncabezadoPagina

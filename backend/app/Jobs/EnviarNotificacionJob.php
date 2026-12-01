@@ -40,7 +40,14 @@ class EnviarNotificacionJob implements ShouldQueue
         // La campana del panel se actualiza en vivo cuando llega un aviso al buzón interno.
         if ($envio->canal === 'database') {
             try {
-                NotificacionRecibida::dispatch($envio->usuario_id, $this->notificacion->titulo(), $this->notificacion->mensaje());
+                NotificacionRecibida::dispatch(
+                    $envio->usuario_id,
+                    $this->notificacion->titulo(),
+                    $this->notificacion->mensaje(),
+                    class_basename($this->notificacion),
+                    $this->notificacion->enlace(),
+                    $this->notificacion->urgente(),
+                );
             } catch (Throwable $e) {
                 Log::warning('Tiempo real: no se pudo anunciar la notificación', ['error' => $e->getMessage()]);
             }

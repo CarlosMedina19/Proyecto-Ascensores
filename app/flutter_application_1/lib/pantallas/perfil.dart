@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../datos/cliente_api.dart';
+import '../estado/actualizacion.dart';
 import '../estado/preferencias.dart';
 import '../estado/sesion.dart';
+import '../widgets/aviso_actualizacion.dart';
 import '../widgets/comunes.dart';
 
 /// Datos de la cuenta, cambio de contraseña (RF-001), tema y cierre de sesión.
@@ -75,6 +77,8 @@ class PantallaPerfil extends StatelessWidget {
                   value: preferencias.demostracion,
                   onChanged: preferencias.cambiarDemostracion,
                 ),
+                const Divider(),
+                const _VersionApp(),
               ],
             ),
           ),
@@ -88,6 +92,49 @@ class PantallaPerfil extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Versión instalada y, en Android, la opción de buscar una nueva.
+class _VersionApp extends StatelessWidget {
+  const _VersionApp();
+
+  Future<void> _buscar(BuildContext context, Actualizacion actualizacion) async {
+    final resultado = await actualizacion.revisar(forzar: true);
+    if (!context.mounted) return;
+    if (resultado == ResultadoRevision.nueva) {
+      await mostrarAvisoActualizacion(context, actualizacion);
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          resultado == ResultadoRevision.alDia
+              ? 'Tiene la versión más reciente de SIGMA.'
+              : 'No se pudo revisar si hay una versión nueva. Verifique su conexión.',
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final actualizacion = context.watch<Actualizacion>();
+    final instalada = actualizacion.versionInstalada;
+    final nueva = actualizacion.disponible;
+    final texto = instalada == null ? 'SIGMA' : 'SIGMA $instalada';
+
+    return ListTile(
+      leading: const Icon(Icons.system_update_outlined),
+      title: const Text('Versión de la app'),
+      subtitle: Text(nueva != null ? '$texto · hay una nueva: ${nueva.version}' : texto),
+      trailing: !actualizacion.habilitada
+          ? null
+          : nueva != null
+          ? FilledButton.tonal(onPressed: () => mostrarAvisoActualizacion(context, actualizacion), child: const Text('Actualizar'))
+          : const Icon(Icons.refresh),
+      onTap: actualizacion.habilitada ? () => _buscar(context, actualizacion) : null,
     );
   }
 }

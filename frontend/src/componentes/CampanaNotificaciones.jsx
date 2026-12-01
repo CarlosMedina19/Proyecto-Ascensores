@@ -1,19 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CalendarClock, FileWarning } from 'lucide-react';
+import { Bell, CalendarClock, FileWarning, Siren } from 'lucide-react';
 import { notificaciones } from '../api/servicios';
 import { escuchar, tiempoRealDisponible } from '../api/tiempoReal';
 import { useAutenticacion } from '../contexto/AutenticacionContexto';
+import { useNotificar } from '../contexto/NotificacionesContexto';
 import { fechaHora } from '../utilidades/formato';
 
 const INTERVALO_MS = 60 * 1000;
 
+const esEmergencia = (notificacion) => Boolean(notificacion?.tipo?.includes('Emergencia'));
+
+function iconoDe(notificacion) {
+  if (esEmergencia(notificacion)) return Siren;
+  return notificacion.tipo?.includes('Contrato') ? FileWarning : CalendarClock;
+}
+
 /**
- * Campana del encabezado con los avisos en la aplicación (RF-021): mantenimientos
+ * Campana del encabezado con los avisos en la aplicación (RF-021): emergencias, mantenimientos
  * próximos o reprogramados y contratos por vencer.
  */
 export default function CampanaNotificaciones() {
   const navegar = useNavigate();
+  const notificar = useNotificar();
   const { usuario } = useAutenticacion();
   const [abierta, setAbierta] = useState(false);
   const [lista, setLista] = useState([]);
@@ -38,10 +47,24 @@ export default function CampanaNotificaciones() {
     return () => clearInterval(temporizador);
   }, [cargar]);
 
+  // Aviso en vivo por WebSocket: recarga la campana y, si es una emergencia, la muestra como alerta con «Ver».
+  // Las páginas que lo necesitan (Emergencias) escuchan el evento «sigma:notificacion» de la ventana.
+  // El manejador va en una referencia: así la suscripción no se rehace (ni pierde avisos) al cambiar de página.
+  const alRecibir = useRef(null);
+  alRecibir.current = (datos = {}) => {
+    cargar();
+    window.dispatchEvent(new CustomEvent('sigma:notificacion', { detail: datos }));
+    if (!esEmergencia(datos)) return;
+    notificar(`${datos.titulo}. ${datos.mensaje}`, datos.urgente ? 'emergencia' : 'info', {
+      duracion: datos.urgente ? 20000 : 8000,
+      accion: datos.enlace ? { texto: 'Ver', alHacer: () => navegar(datos.enlace) } : undefined,
+    });
+  };
+
   useEffect(() => {
     if (!usuario?.id || !tiempoRealDisponible()) return undefined;
-    return escuchar(`usuarios.${usuario.id}`, { 'notificacion.recibida': () => cargar() });
-  }, [usuario?.id, cargar]);
+    return escuchar(`usuarios.${usuario.id}`, { 'notificacion.recibida': (datos) => alRecibir.current(datos) });
+  }, [usuario?.id]);
 
   useEffect(() => {
     if (!abierta) return undefined;
@@ -99,7 +122,7 @@ export default function CampanaNotificaciones() {
           {lista.length ? (
             <ul className="campana__lista">
               {lista.map((notificacion) => {
-                const Icono = notificacion.tipo?.includes('Contrato') ? FileWarning : CalendarClock;
+                const Icono = iconoDe(notificacion);
                 return (
                   <li key={notificacion.id}>
                     <button type="button" className={`campana__item${notificacion.leida ? '' : ' campana__item--nueva'}`} onClick={() => abrir(notificacion)}>

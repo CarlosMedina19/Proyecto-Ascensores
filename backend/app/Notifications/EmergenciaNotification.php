@@ -44,4 +44,10 @@ class EmergenciaNotification extends NotificacionSigma
     {
         return '/emergencias/'.$this->emergencia->id;
     }
+
+    /** Una emergencia recién reportada sale como alerta en el panel de quien esté conectado. */
+    public function urgente(): bool
+    {
+        return $this->evento === 'reportada';
+    }
 }

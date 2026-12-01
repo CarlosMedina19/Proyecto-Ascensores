@@ -18,17 +18,32 @@ use Throwable;
  * de IA (DeepSeek) responde. Para consultar datos, el agente usa /asistente/herramienta con un token
  * temporal del mismo usuario: Laravel sigue aplicando los permisos del rol. Si n8n no está activo o falla,
  * responde el motor local (reglas), que entiende las consultas más comunes.
+ *
+ * Antes de todo, AlcanceAsistente frena las preguntas ajenas al proyecto y los intentos de cambiarle las reglas:
+ * esas no llegan a la IA (origen «filtro»).
  */
 class AsistenteService
 {
+    private const SUGERENCIAS_PUBLICAS = ['¿Qué hace SIGMA?', '¿Cómo funciona la app?', '¿Cuánto cuesta?', 'Quiero una demostración'];
+
     public function __construct(
         private readonly HerramientasAsistente $herramientas,
         private readonly AnalisisImagenService $analisisImagen,
+        private readonly AlcanceAsistente $alcance,
     ) {}
 
     /** @return array{texto: string, acciones: array, sugerencias: array, origen: string} */
     public function panel(Usuario $usuario, string $mensaje, string $sesion, ?UploadedFile $imagen = null): array
     {
+        if ($motivo = $this->alcance->revisar($mensaje)) {
+            return [
+                'texto' => AlcanceAsistente::respuestaPanel($motivo),
+                'acciones' => [],
+                'sugerencias' => $this->sugerencias($this->herramientas->disponibles($usuario)),
+                'origen' => 'filtro',
+            ];
+        }
+
         $configuracion = config('services.asistente');
         if (($configuracion['n8n_activo'] ?? false) && filled($configuracion['url_panel'] ?? null)) {
             $respuesta = $this->n8nPanel($usuario, $mensaje, $sesion, $configuracion, $imagen);
@@ -80,6 +95,16 @@ class AsistenteService
     /** @return array{texto: string, acciones: array, sugerencias: array, origen: string} */
     public function publico(string $mensaje, string $sesion): array
     {
+        // Fuera del alcance: respuesta fija, sin gastar el cupo diario de la IA.
+        if ($motivo = $this->alcance->revisar($mensaje)) {
+            return [
+                'texto' => AlcanceAsistente::respuestaPublica($motivo),
+                'acciones' => $this->accionesContacto(),
+                'sugerencias' => self::SUGERENCIAS_PUBLICAS,
+                'origen' => 'filtro',
+            ];
+        }
+
         $configuracion = config('services.asistente');
         if (($configuracion['n8n_activo'] ?? false) && filled($configuracion['url_landing'] ?? null) && $this->hayCupoPublico($configuracion)) {
             try {
@@ -239,7 +264,7 @@ class AsistenteService
             'precio' => 'SIGMA se alquila con un solo plan que incluye todo (panel web, app para técnicos, informes PDF y QR por ascensor). El valor depende del tiempo de alquiler y del número de ascensores: entre más meses, mejor precio. Escríbanos y le enviamos una cotización.',
             'demo' => 'Con gusto le mostramos SIGMA con sus propios datos. Escríbanos por WhatsApp o por correo y agendamos la demostración.',
             'app' => 'Los técnicos usan la app móvil (Android): ven sus órdenes, escanean el QR del ascensor, diligencian la planilla de asistencia técnica con firmas y el cliente recibe el informe en PDF.',
-            'qr' => 'Cada ascensor tiene un código QR único. Cualquier persona que lo escanee ve el estado del ascensor; el técnico, con su sesión, inicia el mantenimiento o reporta una anomalía.',
+            'qr' => 'Cada ascensor tiene un código QR único. Cualquier persona que lo escanee ve el estado del ascensor y puede reportar una emergencia sin iniciar sesión; el técnico, con su sesión, inicia el mantenimiento o reporta una anomalía.',
             'seguridad' => 'Sí. Cada usuario entra con su cuenta y su rol define a qué accede; los clientes solo ven lo suyo, todo queda en la auditoría y hay copias de seguridad diarias.',
             'funciones' => 'SIGMA organiza clientes, edificios y ascensores; programa los mantenimientos en días hábiles y los asigna a técnicos según su horario; registra emergencias 24/7, cotizaciones, inventario de repuestos, cartera, certificación anual e indicadores, y entrega informes en PDF.',
             'quien' => 'SIGMA está pensado para empresas de mantenimiento de ascensores, administraciones de conjuntos y edificios, y técnicos en campo.',
@@ -263,7 +288,7 @@ class AsistenteService
         return [
             'texto' => $texto,
             'acciones' => $this->accionesContacto(),
-            'sugerencias' => ['¿Qué hace SIGMA?', '¿Cómo funciona la app?', '¿Cuánto cuesta?', 'Quiero una demostración'],
+            'sugerencias' => self::SUGERENCIAS_PUBLICAS,
         ];
     }
 

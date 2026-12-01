@@ -71,6 +71,33 @@ instalar en usuarios. El tamaño se logra con R8 (código y recursos sin uso eli
 comprimidas y los símbolos de depuración guardados aparte en `build/simbolos`, que sirven para leer los
 errores con `flutter symbolize`.
 
+### Publicar una versión nueva (la app avisa sola)
+
+Al abrirse y al volver a primer plano (como mucho cada 30 minutos), la app de Android lee
+`https://sigma.proyectoscampus.top/descargas/version.json`. Si la compilación publicada es mayor que la instalada,
+muestra «Nueva versión de SIGMA» con «Descargar» (abre el APK en el navegador) y «Más tarde» (no vuelve a avisar
+de esa versión durante un día). En Perfil, «Versión de la app» muestra la instalada y busca una nueva al tocarla.
+
+1. Suba `version:` en `pubspec.yaml`. El número después de `+` debe crecer siempre (1.11.0+17 → 1.12.0+18).
+2. Compile el APK con el comando de arriba, en este mismo computador: el APK se firma con su llave de
+   depuración y Android solo instala una actualización encima si la firma es la misma.
+3. Suba `app-arm64-v8a-release.apk` al servidor como `/opt/apps/sigma/backend/descargas/sigma.apk`.
+4. Después (no antes, para que nadie descargue la versión anterior) suba en la misma carpeta `version.json`:
+
+```json
+{
+  "version": "1.11.0",
+  "compilacion": 17,
+  "minima": 0,
+  "url": "/descargas/sigma.apk",
+  "novedades": ["Aviso de versiones nuevas dentro de la app", "Asistente solo para preguntas del proyecto"]
+}
+```
+
+`minima` vuelve obligatoria la actualización para las compilaciones menores (el aviso no tiene «Más tarde»).
+Úselo solo cuando las versiones anteriores ya no funcionen con la API. Sin internet, o si el archivo no
+existe, la app sigue normal y vuelve a revisar la próxima vez.
+
 ### App para iPhone (iOS)
 
 Compilar para iOS exige una Mac, así que la compila **GitHub Actions** en una máquina macOS 15 con Xcode

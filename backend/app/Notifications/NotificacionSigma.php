@@ -23,6 +23,12 @@ abstract class NotificacionSigma extends Notification
     /** Ruta del panel web donde se ve el detalle. */
     abstract public function enlace(): ?string;
 
+    /** Si el panel debe mostrarlo de inmediato como alerta (además de la campana). */
+    public function urgente(): bool
+    {
+        return false;
+    }
+
     public function porCanal(string $canal): static
     {
         $copia = clone $this;

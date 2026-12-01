@@ -1276,6 +1276,38 @@ textarea.campo__control {
   color: #f2b84b;
 }
 
+/* Emergencia recién reportada: borde rojo y botón «Ver» para ir al seguimiento. */
+.notificacion--emergencia {
+  border-color: var(--escena-peligro);
+  max-width: 460px;
+}
+
+.notificacion--emergencia svg {
+  color: var(--escena-peligro);
+}
+
+.notificacion__accion {
+  margin-left: auto;
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 8px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notificacion__accion:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.notificacion__accion:focus-visible {
+  outline: 2px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
 .notificacion--cargando svg,
 .girando {
   animation: girar 0.9s linear infinite;

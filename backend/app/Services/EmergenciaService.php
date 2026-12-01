@@ -85,7 +85,7 @@ class EmergenciaService
 
         $emergencia->load('equipo.edificio');
         $this->notificaciones->enviar(
-            $this->notificaciones->coordinadores()->merge($this->notificaciones->destinatariosEquipo($equipo))->unique('id'),
+            $this->notificaciones->destinatariosEmergencia($equipo),
             new EmergenciaNotification($emergencia, 'reportada'),
             'emergencia_reportada',
             'emergencia',
@@ -113,7 +113,7 @@ class EmergenciaService
 
         $emergencia->refresh()->load('equipo.edificio');
         if (in_array($estado, ['asignada', 'resuelta'], true)) {
-            $destinatarios = $this->notificaciones->destinatariosEquipo($emergencia->equipo);
+            $destinatarios = $this->notificaciones->destinatariosEmergencia($emergencia->equipo);
             if ($estado === 'asignada' && $emergencia->tecnico?->usuario) {
                 $destinatarios = $destinatarios->push($emergencia->tecnico->usuario)->unique('id');
             }

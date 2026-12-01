@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -5,11 +7,13 @@ import 'package:provider/provider.dart';
 
 import 'datos/cliente_api.dart';
 import 'datos/repositorio.dart';
+import 'estado/actualizacion.dart';
 import 'estado/preferencias.dart';
 import 'estado/sesion.dart';
 import 'pantallas/inicio_sesion.dart';
 import 'pantallas/principal.dart';
 import 'tema.dart';
+import 'widgets/aviso_actualizacion.dart';
 import 'widgets/comunes.dart';
 import 'widgets/puertas.dart';
 
@@ -26,17 +30,22 @@ Future<void> main() async {
   } catch (_) {}
   final sesion = Sesion(repositorio: Repositorio(ClienteApi()));
   sesion.iniciar();
+  // Aviso de versiones nuevas de la app (solo Android: el APK se descarga de la página de SIGMA).
+  final actualizacion = Actualizacion();
+  unawaited(actualizacion.cargarInstalada());
 
-  runApp(SigmaApp(sesion: sesion, preferencias: preferencias));
+  runApp(SigmaApp(sesion: sesion, preferencias: preferencias, actualizacion: actualizacion));
 }
 
 /// SIGMA — Sistema Integral de Gestión y Mantenimiento de Ascensores.
 /// Una sola app con interfaces según el rol del usuario.
 class SigmaApp extends StatelessWidget {
-  const SigmaApp({super.key, required this.sesion, required this.preferencias});
+  SigmaApp({super.key, required this.sesion, required this.preferencias, Actualizacion? actualizacion})
+    : actualizacion = actualizacion ?? Actualizacion(habilitada: false);
 
   final Sesion sesion;
   final Preferencias preferencias;
+  final Actualizacion actualizacion;
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +55,7 @@ class SigmaApp extends StatelessWidget {
         // Cambios del técnico guardados sin conexión (se envían solos al volver la conexión).
         ChangeNotifierProvider.value(value: sesion.repositorio.cola),
         ChangeNotifierProvider.value(value: preferencias),
+        ChangeNotifierProvider.value(value: actualizacion),
       ],
       child: Consumer<Preferencias>(
         builder: (context, preferencias, _) => MaterialApp(
@@ -73,12 +83,16 @@ class _Raiz extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sesion = context.watch<Sesion>();
+    final Widget pantalla;
     if (sesion.cargando) {
-      return const Scaffold(body: Center(child: LogoSigma(tamano: 64)));
+      pantalla = const Scaffold(body: Center(child: LogoSigma(tamano: 64)));
+    } else {
+      // Al cerrar la sesión se descartan las pantallas abiertas.
+      pantalla = sesion.autenticado
+          ? const PantallaPrincipal(key: ValueKey('principal'))
+          : const PantallaInicioSesion(key: ValueKey('inicio-sesion'));
     }
-    // Al cerrar la sesión se descartan las pantallas abiertas.
-    return sesion.autenticado
-        ? const PantallaPrincipal(key: ValueKey('principal'))
-        : const PantallaInicioSesion(key: ValueKey('inicio-sesion'));
+    // Con o sin sesión, la app avisa cuando hay una versión nueva para descargar.
+    return VigilanteActualizacion(child: pantalla);
   }
 }
