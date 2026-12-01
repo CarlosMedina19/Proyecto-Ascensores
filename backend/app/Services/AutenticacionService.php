@@ -5,11 +5,13 @@ namespace App\Services;
 use App\Models\CodigoVerificacion;
 use App\Models\Usuario;
 use App\Notifications\AlertaSeguridadNotification;
+use App\Notifications\RestablecerContrasenaNotification;
 use App\Support\Telefono;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -228,9 +230,31 @@ class AutenticacionService
      * Envía el enlace de recuperación. La respuesta es la misma exista o no
      * la cuenta, para no revelar qué correos están registrados.
      */
+    /**
+     * Con el correo principal, el enlace llega a ese correo. Con el correo de respaldo de una cuenta activa, el enlace
+     * llega al de respaldo (para quien perdió el acceso a su correo principal). La respuesta es la misma en
+     * todos los casos, así no se revela qué correos existen.
+     */
     public function enviarEnlaceRecuperacion(string $correo): void
     {
-        Password::broker()->sendResetLink(['correo' => Str::lower($correo)]);
+        $correo = Str::lower(trim($correo));
+        if (Usuario::where('correo', $correo)->exists()) {
+            Password::broker()->sendResetLink(['correo' => $correo]);
+
+            return;
+        }
+
+        $usuario = Usuario::where('correo_respaldo', $correo)->where('activo', true)->first();
+        if (! $usuario) {
+            return;
+        }
+        $broker = Password::broker();
+        // Mismo límite que el broker: no se reenvía si acaba de pedir un enlace.
+        if ($broker->getRepository()->recentlyCreatedToken($usuario)) {
+            return;
+        }
+        Notification::route('mail', $correo)->notify(new RestablecerContrasenaNotification($broker->createToken($usuario), $usuario));
+        RegistroAuditoriaService::registrar('recuperacion_por_correo_respaldo', $usuario, [], $usuario->id, 'autenticacion');
     }
 
     public function restablecerContrasena(string $correo, string $token, string $nueva): void

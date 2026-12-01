@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { ProveedorAutenticacion } from '../contexto/AutenticacionContexto';
+import { ProveedorAutenticacion, useAutenticacion } from '../contexto/AutenticacionContexto';
 import { ProveedorNotificaciones } from '../contexto/NotificacionesContexto';
 import { guardarToken } from '../api/cliente';
 import Legal from '../paginas/publico/Legal';
 import SoportePublico from '../paginas/publico/SoportePublico';
 import SolicitudesSoporte from '../paginas/soporte/SolicitudesSoporte';
 import AceptarPoliticas from '../componentes/AceptarPoliticas';
+import Perfil from '../paginas/Perfil';
 import { DOCUMENTOS } from '../paginas/publico/contenidoLegal';
 
 function respuestaJson(cuerpo, estado = 200) {
@@ -183,5 +184,41 @@ describe('aceptación de términos y datos', () => {
     await screen.findByText('Otra página').catch(() => {});
     expect(llamadas.some((l) => l.clave === 'POST /perfil/politicas')).toBe(true);
     expect(screen.queryByText('Antes de continuar')).not.toBeInTheDocument();
+  });
+});
+
+/** Como la ruta privada: la página se muestra cuando ya cargó el usuario. */
+function ConUsuario({ children }) {
+  const { usuario } = useAutenticacion();
+  return usuario ? children : null;
+}
+
+describe('Mi perfil', () => {
+  it('guarda el correo de respaldo y ya no tiene el modo demostración', async () => {
+    guardarToken('token');
+    let respaldo = null;
+    const llamadas = simularApi({
+      'GET /perfil': () => ({ datos: { id: 3, nombre: 'Lucía Pardo', correo: 'lucia@sigma.co', telefono: '3001112233', correo_respaldo: respaldo, rol: { nombre: 'cliente', permisos: [] } } }),
+      'PATCH /perfil': () => {
+        respaldo = 'lucia.casa@gmail.com';
+        return { datos: { id: 3, correo_respaldo: respaldo } };
+      },
+    });
+    montar(
+      <ConUsuario>
+        <Perfil />
+      </ConUsuario>,
+      '/perfil',
+      '/perfil',
+    );
+    const usuario = userEvent.setup();
+
+    const campo = await screen.findByLabelText('Correo de respaldo');
+    expect(screen.queryByText('Modo demostración')).not.toBeInTheDocument();
+    await usuario.type(campo, 'lucia.casa@gmail.com');
+    await usuario.click(within(campo.closest('form')).getByRole('button', { name: /Guardar/ }));
+
+    expect(await screen.findByText('Correo de respaldo guardado.')).toBeInTheDocument();
+    expect(llamadas.find((l) => l.clave === 'PATCH /perfil').cuerpo).toEqual({ correo_respaldo: 'lucia.casa@gmail.com' });
   });
 });

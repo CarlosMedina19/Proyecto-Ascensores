@@ -37,6 +37,7 @@ void main() {
     final Object cuerpo = switch ('${s.method} $ruta') {
       'POST /iniciar-sesion' => {'usuario': usuario, 'token_acceso': 'token', 'minutos_inactividad': 10},
       'GET /perfil' => {'datos': usuario},
+      'PATCH /perfil' => {'datos': {...usuario, 'correo_respaldo': (jsonDecode(s.body) as Map)['correo_respaldo']}},
       'POST /perfil/politicas' => () {
         pendientes = false;
         return {'datos': {...usuario, 'politicas_pendientes': false}};
@@ -87,6 +88,23 @@ void main() {
     });
     expect(usuario.politicasPendientes, isTrue);
     expect(usuario.politicasAceptadasEn, isNull);
+  });
+
+  test('guarda el correo de respaldo en el perfil y lo lee de vuelta', () async {
+    solicitudes = [];
+    pendientes = false;
+    final sesion = crearSesion();
+    await sesion.iniciar();
+    await sesion.iniciarSesion('lucia@sigma.test', 'Clave2026');
+
+    await sesion.guardarCorreoRespaldo('lucia.casa@gmail.com');
+    expect(sesion.usuario!.correoRespaldo, 'lucia.casa@gmail.com');
+    expect(solicitudes.last.$1, 'PATCH /perfil');
+    expect(solicitudes.last.$2, {'correo_respaldo': 'lucia.casa@gmail.com'});
+
+    await sesion.guardarCorreoRespaldo(null);
+    expect(sesion.usuario!.correoRespaldo, isNull);
+    await sesion.cerrarSesion();
   });
 
   testWidgets('la primera vez pide aceptar los términos y la política de datos antes de entrar', (tester) async {

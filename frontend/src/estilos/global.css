@@ -4727,6 +4727,36 @@ a {
 .perfil__doble-factor p {
   margin: 6px 0 0;
 }
+
+/* Celular y correo de respaldo: el botón Guardar al lado del campo (en el celular, debajo). */
+.perfil__campo-accion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+}
+
+.perfil__campo-accion > .boton {
+  margin-top: 25px;
+}
+
+@media (max-width: 560px) {
+  .perfil__campo-accion {
+    grid-template-columns: 1fr;
+  }
+
+  .perfil__campo-accion > .boton {
+    margin-top: 0;
+    justify-self: end;
+  }
+}
+
+/* Correo de respaldo: debajo del celular, separado como las demás secciones de seguridad. */
+.perfil__respaldo {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-borde);
+}
 @media (max-width: 520px) {
   .perfil__doble-factor {
     flex-direction: column;

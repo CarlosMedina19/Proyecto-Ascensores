@@ -518,6 +518,12 @@ class Repositorio {
   }
 
   /// Acepta los términos y autoriza el tratamiento de datos (Ley 1581): devuelve el perfil actualizado.
+  /// Guarda (o quita, con null) el correo de respaldo del usuario; devuelve el perfil actualizado.
+  Future<Usuario> guardarCorreoRespaldo(String? correo) async {
+    final respuesta = await api.actualizar('/perfil', {'correo_respaldo': correo});
+    return Usuario.desdeJson(respuesta['datos'] as Map<String, dynamic>);
+  }
+
   Future<Usuario> aceptarPoliticas() async {
     final respuesta = await api.crear('/perfil/politicas', {'acepto': true});
     return Usuario.desdeJson(respuesta['datos'] as Map<String, dynamic>);

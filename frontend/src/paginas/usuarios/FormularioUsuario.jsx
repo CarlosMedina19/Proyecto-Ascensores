@@ -25,6 +25,7 @@ export default function FormularioUsuario() {
     cliente_id: '',
     activo: true,
     telefono: '',
+    correo_respaldo: '',
     doble_factor: false,
   });
 
@@ -44,6 +45,7 @@ export default function FormularioUsuario() {
             cliente_id: String(u.cliente_id ?? ''),
             activo: u.activo,
             telefono: u.telefono || '',
+            correo_respaldo: u.correo_respaldo || '',
             doble_factor: Boolean(u.doble_factor),
           }),
         ),
@@ -123,6 +125,15 @@ export default function FormularioUsuario() {
               error={error('telefono')}
               placeholder="300 123 4567"
               ayuda="Sirve para recuperar la contraseña por SMS."
+            />
+            <CampoTexto
+              etiqueta="Correo de respaldo"
+              tipo="email"
+              valor={datos.correo_respaldo}
+              alCambiar={cambiar('correo_respaldo')}
+              error={error('correo_respaldo')}
+              placeholder="otro.correo@ejemplo.com"
+              ayuda="Opcional. Sirve para recuperar la contraseña si pierde el acceso al correo principal."
             />
           </div>
           <div className="formulario__fila formulario__fila--3">

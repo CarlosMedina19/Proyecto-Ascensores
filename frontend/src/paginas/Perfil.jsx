@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { KeyRound, ShieldCheck, Smartphone } from "lucide-react";
+import { KeyRound, Mail, ShieldCheck, Smartphone } from "lucide-react";
 import { autenticacion } from "../api/servicios";
 import { olvidarConfianza } from "../api/confianza";
 import { useAutenticacion } from "../contexto/AutenticacionContexto";
@@ -14,8 +14,7 @@ import {
   Modal,
   Tarjeta,
 } from "../componentes/Basicos";
-import { CampoContrasena, CampoTexto, Casilla } from "../componentes/Campos";
-import { useDemostracion } from "../hooks/useDemostracion";
+import { CampoContrasena, CampoTexto } from "../componentes/Campos";
 import { fechaHora, nombreRol } from "../utilidades/formato";
 
 export default function Perfil() {
@@ -57,8 +56,8 @@ export default function Perfil() {
         titulo="Mi perfil"
         descripcion={[
           "Datos de su cuenta",
-          "Cambio de contraseña",
-          "Presentaciones",
+          "Seguridad y correo de respaldo",
+          "Privacidad y datos",
         ]}
       />
       <div className="rejilla rejilla--2" style={{ alignItems: "start" }}>
@@ -68,6 +67,7 @@ export default function Perfil() {
               elementos={[
                 ["Nombre", usuario.nombre],
                 ["Correo", usuario.correo],
+                ["Correo de respaldo", usuario.correo_respaldo],
                 ["Rol", nombreRol(usuario.rol?.nombre)],
                 ["Cliente", usuario.cliente?.nombre],
                 [
@@ -82,10 +82,6 @@ export default function Perfil() {
               ]}
             />
           </Tarjeta>
-          <TarjetaSeguridad />
-          <TarjetaPrivacidad />
-          <TarjetaDemostracion />
-        </div>
         <Tarjeta titulo="Cambiar contraseña">
           <form className="formulario" onSubmit={alEnviar} noValidate>
             {mensajeError && !Object.keys(errores).length && (
@@ -127,17 +123,25 @@ export default function Perfil() {
             </span>
           </form>
         </Tarjeta>
+        </div>
+        {/* Seguridad (la más alta) va con Privacidad: las dos columnas quedan parejas, sin espacio vacío. */}
+        <div className="rejilla">
+          <TarjetaSeguridad />
+          <TarjetaPrivacidad />
+        </div>
       </div>
     </>
   );
 }
 
-/** Celular (para recuperar la contraseña por SMS) y verificación en dos pasos con un código al correo. */
+/** Celular y correo de respaldo (para recuperar la contraseña) y verificación en dos pasos con un código al correo. */
 function TarjetaSeguridad() {
   const { usuario, recargarPerfil } = useAutenticacion();
   const notificar = useNotificar();
   const [telefono, setTelefono] = useState(usuario.telefono || "");
   const [errorTelefono, setErrorTelefono] = useState("");
+  const [respaldo, setRespaldo] = useState(usuario.correo_respaldo || "");
+  const [errorRespaldo, setErrorRespaldo] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [confirmar, setConfirmar] = useState(false);
   const [password, setPassword] = useState("");
@@ -153,6 +157,22 @@ function TarjetaSeguridad() {
       notificar("Celular actualizado.");
     } catch (e) {
       setErrorTelefono(e.errores?.telefono?.[0] || e.message);
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  async function guardarRespaldo(evento) {
+    evento.preventDefault();
+    setGuardando(true);
+    setErrorRespaldo("");
+    try {
+      const respuesta = await autenticacion.actualizarPerfil({ correo_respaldo: respaldo.trim() || null });
+      await recargarPerfil();
+      setRespaldo(respuesta.datos?.correo_respaldo || "");
+      notificar(respaldo.trim() ? "Correo de respaldo guardado." : "Correo de respaldo eliminado.");
+    } catch (e) {
+      setErrorRespaldo(e.errores?.correo_respaldo?.[0] || e.message);
     } finally {
       setGuardando(false);
     }
@@ -191,19 +211,36 @@ function TarjetaSeguridad() {
   return (
     <Tarjeta titulo="Seguridad de la cuenta">
       <form className="formulario" onSubmit={guardarTelefono} noValidate>
-        <CampoTexto
-          etiqueta="Celular"
-          tipo="tel"
-          valor={telefono}
-          alCambiar={setTelefono}
-          error={errorTelefono}
-          placeholder="300 123 4567"
-          inputMode="tel"
-          ayuda="Con este número puede recuperar la contraseña por SMS."
-        />
-        <div className="formulario__acciones">
+        <div className="perfil__campo-accion">
+          <CampoTexto
+            etiqueta="Celular"
+            tipo="tel"
+            valor={telefono}
+            alCambiar={setTelefono}
+            error={errorTelefono}
+            placeholder="300 123 4567"
+            inputMode="tel"
+            ayuda="Con este número puede recuperar la contraseña por SMS."
+          />
           <button type="submit" className="boton boton--secundario" disabled={guardando || telefono === (usuario.telefono || "")}>
-            <Smartphone size={16} /> Guardar celular
+            <Smartphone size={16} /> Guardar
+          </button>
+        </div>
+      </form>
+      <form className="formulario perfil__respaldo" onSubmit={guardarRespaldo} noValidate>
+        <div className="perfil__campo-accion">
+          <CampoTexto
+            etiqueta="Correo de respaldo"
+            tipo="email"
+            valor={respaldo}
+            alCambiar={setRespaldo}
+            error={errorRespaldo}
+            placeholder="otro.correo@ejemplo.com"
+            autoComplete="email"
+            ayuda="Si pierde el acceso a su correo principal, recupere la contraseña escribiendo este correo: el enlace llegará aquí."
+          />
+          <button type="submit" className="boton boton--secundario" disabled={guardando || respaldo.trim().toLowerCase() === (usuario.correo_respaldo || "")}>
+            <Mail size={16} /> Guardar
           </button>
         </div>
       </form>
@@ -286,25 +323,6 @@ function TarjetaPrivacidad() {
           Solicitar eliminación de mis datos
         </Link>
       </div>
-    </Tarjeta>
-  );
-}
-
-/** Presentaciones: muestra u oculta las referencias del proyecto formativo y las cuentas de prueba. */
-function TarjetaDemostracion() {
-  const { activo, alternar } = useDemostracion();
-  return (
-    <Tarjeta titulo="Presentaciones">
-      <Casilla
-        etiqueta="Modo demostración"
-        valor={activo}
-        alCambiar={alternar}
-      />
-      <span className="campo__ayuda">
-        Muestra las referencias del proyecto formativo y las cuentas de prueba
-        en el inicio de sesión. Desactívelo antes de presentar SIGMA a un
-        cliente. Solo afecta a este navegador.
-      </span>
     </Tarjeta>
   );
 }

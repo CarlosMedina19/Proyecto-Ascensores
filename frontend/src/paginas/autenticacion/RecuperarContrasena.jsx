@@ -44,7 +44,15 @@ function PorCorreo() {
     <form className="formulario" onSubmit={alEnviar}>
       <p className="acceso__apoyo">Le enviaremos un enlace para crear una nueva contraseña. El enlace vence en 60 minutos.</p>
       <Alerta>{error}</Alerta>
-      <CampoTexto etiqueta="Correo electrónico" tipo="email" valor={correo} alCambiar={setCorreo} autoFocus obligatorio />
+      <CampoTexto
+        etiqueta="Correo electrónico"
+        tipo="email"
+        valor={correo}
+        alCambiar={setCorreo}
+        autoFocus
+        obligatorio
+        ayuda="Puede usar su correo principal o su correo de respaldo: el enlace llega al correo que escriba."
+      />
       <button type="submit" className="boton boton--bloque" disabled={enviando || !correo}>
         {enviando ? 'Enviando…' : 'Enviar enlace'}
       </button>

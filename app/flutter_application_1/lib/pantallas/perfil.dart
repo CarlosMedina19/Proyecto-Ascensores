@@ -50,6 +50,7 @@ class PantallaPerfil extends StatelessWidget {
           const SizedBox(height: 18),
           Datos([
             ('Rol', usuario.nombreRol),
+            ('Correo de respaldo', usuario.correoRespaldo),
             ('Cliente', usuario.clienteNombre),
             ('Último acceso', fechaHora(usuario.ultimoAcceso)),
             ('Cierre por inactividad', '${sesion.minutosInactividad} min'),
@@ -59,6 +60,14 @@ class PantallaPerfil extends StatelessWidget {
           Card(
             child: Column(
               children: [
+                ListTile(
+                  leading: const Icon(Icons.alternate_email),
+                  title: const Text('Correo de respaldo'),
+                  subtitle: Text(usuario.correoRespaldo ?? 'Para recuperar la contraseña si pierde el acceso a su correo'),
+                  trailing: const Icon(Icons.edit_outlined),
+                  onTap: () => showDialog<void>(context: context, builder: (_) => _DialogoCorreoRespaldo(actual: usuario.correoRespaldo)),
+                ),
+                const Divider(),
                 ListTile(
                   leading: const Icon(Icons.key_outlined),
                   title: const Text('Cambiar contraseña'),
@@ -71,14 +80,6 @@ class PantallaPerfil extends StatelessWidget {
                   title: const Text('Modo oscuro'),
                   value: preferencias.modoTema == ThemeMode.dark,
                   onChanged: (oscuro) => preferencias.cambiarTema(oscuro ? ThemeMode.dark : ThemeMode.light),
-                ),
-                const Divider(),
-                SwitchListTile(
-                  secondary: const Icon(Icons.co_present_outlined),
-                  title: const Text('Modo demostración'),
-                  subtitle: const Text('Muestra las referencias del proyecto formativo. Desactívelo ante un cliente.'),
-                  value: preferencias.demostracion,
-                  onChanged: preferencias.cambiarDemostracion,
                 ),
                 const Divider(),
                 const _VersionApp(),
@@ -163,6 +164,74 @@ class _VersionApp extends StatelessWidget {
           ? FilledButton.tonal(onPressed: () => mostrarAvisoActualizacion(context, actualizacion), child: const Text('Actualizar'))
           : const Icon(Icons.refresh),
       onTap: actualizacion.habilitada ? () => _buscar(context, actualizacion) : null,
+    );
+  }
+}
+
+/// Agrega, cambia o quita el correo de respaldo (el servidor valida que sea distinto del principal y no esté en otra cuenta).
+class _DialogoCorreoRespaldo extends StatefulWidget {
+  const _DialogoCorreoRespaldo({this.actual});
+
+  final String? actual;
+
+  @override
+  State<_DialogoCorreoRespaldo> createState() => _DialogoCorreoRespaldoState();
+}
+
+class _DialogoCorreoRespaldoState extends State<_DialogoCorreoRespaldo> {
+  late final _correo = TextEditingController(text: widget.actual ?? '');
+  bool _guardando = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _correo.dispose();
+    super.dispose();
+  }
+
+  Future<void> _guardar({bool quitar = false}) async {
+    final valor = quitar ? null : _correo.text.trim();
+    setState(() {
+      _guardando = true;
+      _error = null;
+    });
+    try {
+      await context.read<Sesion>().guardarCorreoRespaldo(valor == null || valor.isEmpty ? null : valor);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(valor == null || valor.isEmpty ? 'Correo de respaldo eliminado.' : 'Correo de respaldo guardado.')),
+      );
+    } on ErrorApi catch (e) {
+      if (mounted) setState(() => _error = e.errorDe('correo_respaldo') ?? e.mensaje);
+    } finally {
+      if (mounted) setState(() => _guardando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Correo de respaldo'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Si pierde el acceso a su correo principal, recupere la contraseña escribiendo este correo: el enlace llegará aquí.'),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _correo,
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            decoration: InputDecoration(labelText: 'Correo de respaldo', hintText: 'otro.correo@ejemplo.com', errorText: _error),
+          ),
+        ],
+      ),
+      actions: [
+        if (widget.actual != null) TextButton(onPressed: _guardando ? null : () => _guardar(quitar: true), child: const Text('Quitar')),
+        TextButton(onPressed: _guardando ? null : () => Navigator.of(context).pop(), child: const Text('Cancelar')),
+        FilledButton(onPressed: _guardando ? null : _guardar, child: Text(_guardando ? 'Guardando…' : 'Guardar')),
+      ],
     );
   }
 }

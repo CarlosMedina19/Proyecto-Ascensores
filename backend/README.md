@@ -182,6 +182,11 @@ si el mensaje trae un código de ascensor, agrega su estado. La foto no se guard
   cifrado); en los siguientes ingresos se envía con el correo y la contraseña y entra sin código. Vence a los 180
   días (`SIGMA_DIAS_DISPOSITIVO_CONFIANZA`) y se olvidan todos al restablecer la contraseña, al activar o desactivar
   los dos pasos o desde Mi perfil (`DELETE /perfil/dispositivos-confianza`). La contraseña se pide siempre.
+- **Correo de respaldo** (`usuarios.correo_respaldo`): cada usuario lo pone en Mi perfil (panel o app,
+  `PATCH /perfil` con `correo_respaldo`) y el administrador al crear o editar usuarios. Debe ser distinto del correo
+  principal y no estar en otra cuenta (ni como principal ni como respaldo). Si en «Recuperar contraseña» se escribe el
+  correo de respaldo de una cuenta activa, el enlace llega a esa dirección (para quien perdió su correo principal);
+  la respuesta es la misma exista o no. Cada cambio queda en auditoría y le llega un aviso al usuario.
 - **Recuperar con el celular (SMS)**: `POST /recuperar-contrasena/telefono` (`telefono`) envía el código y
   `POST /restablecer-contrasena/telefono` (`desafio`, `codigo`, `password`, `password_confirmation`) cambia la
   contraseña y cierra las sesiones. La respuesta es igual exista o no el número. El celular (10 dígitos, sin +57) se

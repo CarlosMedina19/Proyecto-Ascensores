@@ -9,9 +9,12 @@ use App\Http\Requests\Autenticacion\RecuperarContrasenaRequest;
 use App\Http\Requests\Autenticacion\RestablecerContrasenaRequest;
 use App\Http\Resources\UsuarioResource;
 use App\Models\Usuario;
+use App\Notifications\CorreoRespaldoNotification;
 use App\Services\AutenticacionService;
 use App\Services\MensajeTextoService;
+use App\Services\NotificacionService;
 use App\Services\RegistroAuditoriaService;
+use App\Support\CorreoRespaldo;
 use App\Support\Telefono;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -128,7 +131,7 @@ class AutenticacionController extends Controller
         $this->servicioAutenticacion->enviarEnlaceRecuperacion($solicitud->validated('correo'));
 
         return response()->json([
-            'mensaje' => 'Si el correo está registrado, recibirá un enlace para restablecer la contraseña.',
+            'mensaje' => 'Si el correo está registrado (como principal o de respaldo), recibirá un enlace para restablecer la contraseña.',
         ]);
     }
 
@@ -169,19 +172,47 @@ class AutenticacionController extends Controller
     }
 
     /** Datos propios que el usuario puede cambiar: por ahora, su celular. */
+    /** Celular y correo de respaldo del propio usuario: cada uno cambia solo si viene en la solicitud. */
     public function actualizarPerfil(Request $solicitud): UsuarioResource
     {
         $usuario = $solicitud->user();
-        $datos = $solicitud->validate(['telefono' => ['nullable', 'string', 'max:20']], [], ['telefono' => 'celular']);
-        $telefono = filled($datos['telefono'] ?? null) ? Telefono::normalizar($datos['telefono']) : null;
-        if (filled($datos['telefono'] ?? null) && $telefono === null) {
-            throw ValidationException::withMessages(['telefono' => 'Escriba un celular colombiano de 10 dígitos (ej. 300 123 4567).']);
+        if ($solicitud->exists('correo_respaldo')) {
+            $solicitud->merge(['correo_respaldo' => CorreoRespaldo::normalizar($solicitud->input('correo_respaldo'))]);
         }
-        if ($telefono && Usuario::where('telefono', $telefono)->whereKeyNot($usuario->id)->exists()) {
-            throw ValidationException::withMessages(['telefono' => 'Ese celular ya está registrado en otra cuenta.']);
+        $datos = $solicitud->validate([
+            'telefono' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'correo_respaldo' => ['sometimes', ...CorreoRespaldo::reglas($usuario->id, $usuario->correo)],
+        ], CorreoRespaldo::mensajes(), ['telefono' => 'celular', 'correo_respaldo' => 'correo de respaldo']);
+
+        $cambios = [];
+        $auditoria = [];
+        if (array_key_exists('telefono', $datos)) {
+            $telefono = filled($datos['telefono']) ? Telefono::normalizar($datos['telefono']) : null;
+            if (filled($datos['telefono']) && $telefono === null) {
+                throw ValidationException::withMessages(['telefono' => 'Escriba un celular colombiano de 10 dígitos (ej. 300 123 4567).']);
+            }
+            if ($telefono && Usuario::where('telefono', $telefono)->whereKeyNot($usuario->id)->exists()) {
+                throw ValidationException::withMessages(['telefono' => 'Ese celular ya está registrado en otra cuenta.']);
+            }
+            $cambios['telefono'] = $telefono;
+            $auditoria['telefono'] = Telefono::enmascarar($telefono);
         }
-        $usuario->forceFill(['telefono' => $telefono])->save();
-        RegistroAuditoriaService::registrar('perfil_actualizado', $usuario, ['telefono' => Telefono::enmascarar($telefono)], $usuario->id, 'autenticacion');
+        if (array_key_exists('correo_respaldo', $datos)) {
+            $cambios['correo_respaldo'] = $datos['correo_respaldo'];
+            $auditoria['correo_respaldo'] = CorreoRespaldo::enmascarar($datos['correo_respaldo']);
+        }
+
+        $usuario->forceFill($cambios)->save();
+        RegistroAuditoriaService::registrar('perfil_actualizado', $usuario, $auditoria, $usuario->id, 'autenticacion');
+        if ($usuario->wasChanged('correo_respaldo')) {
+            app(NotificacionService::class)->enviar(
+                [$usuario],
+                new CorreoRespaldoNotification($usuario->correo_respaldo),
+                'correo_respaldo_'.now()->format('YmdHis'),
+                'usuario',
+                $usuario->id,
+            );
+        }
 
         return new UsuarioResource($usuario->load(['rol.permisos', 'cliente']));
     }

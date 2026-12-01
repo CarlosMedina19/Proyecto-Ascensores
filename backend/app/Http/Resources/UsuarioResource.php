@@ -14,6 +14,7 @@ class UsuarioResource extends RecursoApi
             'correo' => $this->correo,
             'activo' => (bool) $this->activo,
             'telefono' => $this->telefono,
+            'correo_respaldo' => $this->correo_respaldo,
             'doble_factor' => (bool) $this->doble_factor,
             'dispositivos_confianza' => $this->whenCounted('dispositivosConfianza'),
             'rol_id' => $this->rol_id,

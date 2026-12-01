@@ -187,9 +187,7 @@ class _PantallaInicioSesionState extends State<PantallaInicioSesion> {
                     ),
                     const SizedBox(height: 18),
                     Text(
-                      context.watch<Preferencias>().demostracion
-                          ? 'SENA · Proyecto formativo SIGMA · Modo demostración'
-                          : 'SIGMA · Gestión y mantenimiento de ascensores',
+                      'SIGMA · Gestión y mantenimiento de ascensores',
                       textAlign: TextAlign.center,
                       style: estiloEtiqueta(esquema.outline, tamano: 10.5),
                     ),

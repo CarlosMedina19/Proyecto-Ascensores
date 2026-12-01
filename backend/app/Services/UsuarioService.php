@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Rol;
 use App\Models\Usuario;
+use App\Notifications\CorreoRespaldoNotification;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -73,6 +74,17 @@ class UsuarioService
 
             $usuario->update($datos);
             $cambios = $usuario->getChanges();
+
+            // Por seguridad, el usuario se entera si el administrador cambia su correo de respaldo.
+            if (array_key_exists('correo_respaldo', $cambios)) {
+                app(NotificacionService::class)->enviar(
+                    [$usuario],
+                    new CorreoRespaldoNotification($usuario->correo_respaldo, true),
+                    'correo_respaldo_'.now()->format('YmdHis'),
+                    'usuario',
+                    $usuario->id,
+                );
+            }
 
             // Un usuario desactivado o con nueva contraseña pierde sus sesiones abiertas (RF-003).
             if (array_key_exists('password', $cambios) || ($usuario->wasChanged('activo') && ! $usuario->activo)) {

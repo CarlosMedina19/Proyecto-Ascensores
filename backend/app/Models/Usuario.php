@@ -34,6 +34,7 @@ class Usuario extends Authenticatable implements CanResetPassword
         'activo',
         'telefono',
         'doble_factor',
+        'correo_respaldo',
     ];
 
     protected $hidden = [

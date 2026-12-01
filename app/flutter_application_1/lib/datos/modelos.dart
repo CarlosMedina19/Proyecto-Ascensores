@@ -16,6 +16,7 @@ class Usuario {
     this.ultimoAcceso,
     this.politicasPendientes = false,
     this.politicasAceptadasEn,
+    this.correoRespaldo,
   });
 
   factory Usuario.desdeJson(Map<String, dynamic> json) {
@@ -32,6 +33,7 @@ class Usuario {
       ultimoAcceso: _fecha(json['ultimo_acceso_en']),
       politicasPendientes: json['politicas_pendientes'] == true,
       politicasAceptadasEn: _fecha(json['politicas_aceptadas_en']),
+      correoRespaldo: json['correo_respaldo'] as String?,
     );
   }
 
@@ -47,6 +49,9 @@ class Usuario {
   /// Debe aceptar los términos y la política de datos (la primera vez o con una versión nueva).
   final bool politicasPendientes;
   final DateTime? politicasAceptadasEn;
+
+  /// Correo para recuperar la contraseña si se pierde el acceso al principal.
+  final String? correoRespaldo;
 
   bool tienePermiso(String permiso) => permisos.contains(permiso);
   bool get esCliente => rol == 'cliente';

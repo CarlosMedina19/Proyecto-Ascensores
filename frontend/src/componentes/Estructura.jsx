@@ -45,7 +45,7 @@ import BuscadorGlobal from './BuscadorGlobal';
 import { Marca } from './Marca';
 import { RamaTipo } from './ArbolLateral';
 import RecorridoGuiado, { abrirRecorrido, recorridoVisto } from './RecorridoGuiado';
-import { useDemostracion } from '../hooks/useDemostracion';
+import { fijarDemostracion, useDemostracion } from '../hooks/useDemostracion';
 
 /** Opciones del menú lateral y el permiso que requiere cada una (RF-002). */
 function opcionesMenu(esCliente, esTecnico, verAuditoria, gestionaSoporte) {
@@ -259,10 +259,17 @@ export default function Estructura() {
             SIGMA <span className="texto-suave">/</span> <b>{actual?.texto || 'Inicio'}</b>
           </div>
           <span style={{ flex: 1 }} />
+          {/* El modo demostración se activa con ?demo=1 en la dirección; esta insignia lo quita con un toque. */}
           {demostracion && (
-            <span className="insignia insignia--alerta" title="Modo demostración activo: se ven referencias del proyecto. Se desactiva en Mi perfil.">
-              Demostración
-            </span>
+            <button
+              type="button"
+              className="insignia insignia--alerta"
+              style={{ border: 0, cursor: 'pointer', font: 'inherit' }}
+              onClick={() => fijarDemostracion(false)}
+              title="Modo demostración activo (se activó con ?demo=1). Toque para quitarlo."
+            >
+              Demostración ✕
+            </button>
           )}
           <span data-recorrido="buscador" style={{ display: 'contents' }}>
             <BuscadorGlobal />

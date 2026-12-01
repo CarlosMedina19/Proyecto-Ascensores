@@ -182,6 +182,11 @@ class Sesion extends ChangeNotifier {
   Future<void> cerrarSesion([String? motivo]) => _terminar(motivo, avisarServidor: true);
 
   /// Acepta los términos y la política de datos; la app pasa a la pantalla principal.
+  Future<void> guardarCorreoRespaldo(String? correo) async {
+    usuario = await repositorio.guardarCorreoRespaldo(correo);
+    notifyListeners();
+  }
+
   Future<void> aceptarPoliticas() async {
     usuario = await repositorio.aceptarPoliticas();
     notifyListeners();
