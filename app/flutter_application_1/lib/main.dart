@@ -8,9 +8,11 @@ import 'package:provider/provider.dart';
 import 'datos/cliente_api.dart';
 import 'datos/repositorio.dart';
 import 'estado/actualizacion.dart';
+import 'estado/notificaciones.dart';
 import 'estado/preferencias.dart';
 import 'estado/sesion.dart';
 import 'pantallas/inicio_sesion.dart';
+import 'pantallas/legal.dart';
 import 'pantallas/principal.dart';
 import 'tema.dart';
 import 'widgets/aviso_actualizacion.dart';
@@ -34,18 +36,23 @@ Future<void> main() async {
   final actualizacion = Actualizacion();
   unawaited(actualizacion.cargarInstalada());
 
-  runApp(SigmaApp(sesion: sesion, preferencias: preferencias, actualizacion: actualizacion));
+  // Notificaciones del usuario (bandeja y WebSocket); se inician al entrar y se cortan al cerrar la sesión.
+  final notificaciones = Notificaciones(sesion.repositorio);
+
+  runApp(SigmaApp(sesion: sesion, preferencias: preferencias, actualizacion: actualizacion, notificaciones: notificaciones));
 }
 
 /// SIGMA — Sistema Integral de Gestión y Mantenimiento de Ascensores.
 /// Una sola app con interfaces según el rol del usuario.
 class SigmaApp extends StatelessWidget {
-  SigmaApp({super.key, required this.sesion, required this.preferencias, Actualizacion? actualizacion})
-    : actualizacion = actualizacion ?? Actualizacion(habilitada: false);
+  SigmaApp({super.key, required this.sesion, required this.preferencias, Actualizacion? actualizacion, Notificaciones? notificaciones})
+    : actualizacion = actualizacion ?? Actualizacion(habilitada: false),
+      notificaciones = notificaciones ?? Notificaciones(sesion.repositorio, habilitada: false);
 
   final Sesion sesion;
   final Preferencias preferencias;
   final Actualizacion actualizacion;
+  final Notificaciones notificaciones;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +63,7 @@ class SigmaApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: sesion.repositorio.cola),
         ChangeNotifierProvider.value(value: preferencias),
         ChangeNotifierProvider.value(value: actualizacion),
+        ChangeNotifierProvider.value(value: notificaciones),
       ],
       child: Consumer<Preferencias>(
         builder: (context, preferencias, _) => MaterialApp(
@@ -88,9 +96,12 @@ class _Raiz extends StatelessWidget {
       pantalla = const Scaffold(body: Center(child: LogoSigma(tamano: 64)));
     } else {
       // Al cerrar la sesión se descartan las pantallas abiertas.
-      pantalla = sesion.autenticado
-          ? const PantallaPrincipal(key: ValueKey('principal'))
-          : const PantallaInicioSesion(key: ValueKey('inicio-sesion'));
+      pantalla = !sesion.autenticado
+          ? const PantallaInicioSesion(key: ValueKey('inicio-sesion'))
+          // La primera vez (y con cada versión nueva) acepta los términos y la política de datos.
+          : sesion.usuario!.politicasPendientes
+          ? const PantallaAceptarPoliticas(key: ValueKey('politicas'))
+          : const PantallaPrincipal(key: ValueKey('principal'));
     }
     // Con o sin sesión, la app avisa cuando hay una versión nueva para descargar.
     return VigilanteActualizacion(child: pantalla);

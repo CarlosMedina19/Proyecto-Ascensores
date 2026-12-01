@@ -517,6 +517,54 @@ class Repositorio {
     return resultado.enCola;
   }
 
+  /// Acepta los términos y autoriza el tratamiento de datos (Ley 1581): devuelve el perfil actualizado.
+  Future<Usuario> aceptarPoliticas() async {
+    final respuesta = await api.crear('/perfil/politicas', {'acepto': true});
+    return Usuario.desdeJson(respuesta['datos'] as Map<String, dynamic>);
+  }
+
+  // Soporte técnico, PQR y datos personales.
+  Future<List<SolicitudSoporte>> misSolicitudesSoporte() async {
+    final r = await _consultar('/soporte/mias', consulta: {'por_pagina': 30});
+    return ((r['datos'] as List?) ?? const []).map((e) => SolicitudSoporte.desdeJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Envía una solicitud; devuelve la solicitud creada y el mensaje con el número y el plazo.
+  Future<({SolicitudSoporte solicitud, String mensaje})> enviarSoporte({
+    required String categoria,
+    required String asunto,
+    required String mensaje,
+    String? tipoDatos,
+    String? documento,
+  }) async {
+    final r = await api.crear('/soporte', {
+      'categoria': categoria,
+      'asunto': asunto,
+      'mensaje': mensaje,
+      'tipo_datos': ?tipoDatos,
+      'documento': ?documento,
+    });
+    return (solicitud: SolicitudSoporte.desdeJson(r['datos'] as Map<String, dynamic>), mensaje: '${r['mensaje'] ?? ''}');
+  }
+
+  // Notificaciones del usuario (bandeja de la app y del panel).
+  Future<({List<Notificacion> lista, int noLeidas})> notificaciones() async {
+    final r = await _consultar('/notificaciones', consulta: {'por_pagina': 30});
+    final lista = ((r['datos'] as List?) ?? const []).map((e) => Notificacion.desdeJson(e as Map<String, dynamic>)).toList();
+    final noLeidas = (r['no_leidas'] as num?)?.toInt() ?? lista.where((n) => !n.leida).length;
+    return (lista: lista, noLeidas: noLeidas);
+  }
+
+  Future<void> marcarNotificacionLeida(String id) => api.actualizar('/notificaciones/$id/leer');
+
+  Future<void> marcarNotificacionesLeidas() => api.actualizar('/notificaciones/leer-todas');
+
+  /// Clave pública del WebSocket y canal del usuario; sin Reverb la clave es null.
+  Future<({String? clave, String canal})> tiempoReal() async {
+    final datos = (await api.obtener('/tiempo-real'))['datos'] as Map<String, dynamic>? ?? const {};
+    return (clave: datos['clave'] as String?, canal: '${datos['canal'] ?? ''}');
+  }
+
   // RF-005 Clientes
   Future<Cliente> cliente(int id) async => Cliente.desdeJson((await _consultar('/clientes/$id'))['datos'] as Map<String, dynamic>);
 }

@@ -49,6 +49,7 @@ abstract class NotificacionSigma extends Notification
             'mensaje' => $this->mensaje(),
             'tipo' => class_basename(static::class),
             'enlace' => $this->enlace(),
+            'urgente' => $this->urgente(),
         ];
     }
 

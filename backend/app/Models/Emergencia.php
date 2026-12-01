@@ -29,7 +29,7 @@ class Emergencia extends Model
     protected $fillable = [
         'numero', 'equipo_id', 'tipo', 'origen', 'personas_atrapadas', 'reportante_nombre', 'reportante_telefono',
         'descripcion', 'estado', 'minutos_objetivo', 'tecnico_id', 'orden_id', 'reportada_en', 'asignada_en',
-        'llegada_en', 'resuelta_en', 'solucion', 'registrada_por',
+        'llegada_en', 'resuelta_en', 'solucion', 'registrada_por', 'autorizacion_datos_en',
     ];
 
     protected function casts(): array
@@ -40,6 +40,7 @@ class Emergencia extends Model
             'asignada_en' => 'datetime',
             'llegada_en' => 'datetime',
             'resuelta_en' => 'datetime',
+            'autorizacion_datos_en' => 'datetime',
         ];
     }
 

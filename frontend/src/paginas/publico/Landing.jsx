@@ -23,6 +23,7 @@ import { useAutenticacion } from '../../contexto/AutenticacionContexto';
 import { useTema } from '../../hooks/useTema';
 import { Logo } from '../../componentes/Marca';
 import ChatAsistente from '../../componentes/ChatAsistente';
+import { AvisoCookies, EnlacesLegales } from './PaginaPublica';
 import { APP_MOVIL, AUDIENCIAS, BENEFICIOS, CONTACTO, CTA, FUNCIONES, HERO, INSIGNIAS_HERO, NAVEGACION, PASOS, PIE, PLANES, PREGUNTAS, PROBLEMAS, RECORRIDO, SEO } from './contenidoLanding';
 import './landing.css';
 
@@ -628,8 +629,12 @@ export default function Landing() {
             </nav>
           </div>
         </div>
+        <nav aria-label="Soporte y documentos legales" className="landing-contenedor landing-pie__legal">
+          <EnlacesLegales />
+        </nav>
         <p className="landing-contenedor landing-pie__derechos">© {new Date().getFullYear()} SIGMA. Todos los derechos reservados.</p>
       </footer>
+      <AvisoCookies />
       {detalle && <DetalleTarjeta detalle={detalle} alCambiar={(indice) => setDetalle((d) => ({ ...d, indice }))} alCerrar={() => setDetalle(null)} />}
       <ChatAsistente
         modo="publico"

@@ -137,6 +137,14 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // Formulario público de soporte y de datos personales: pocos envíos por dirección para evitar abusos.
+        RateLimiter::for('soporte-publico', function (Request $solicitud) {
+            return [
+                Limit::perMinute(3)->by('soporte-ip|'.$solicitud->ip()),
+                Limit::perDay(20)->by('soporte-dia|'.$solicitud->ip()),
+            ];
+        });
+
         RateLimiter::for('recuperar-contrasena', function (Request $solicitud) {
             return Limit::perMinute(3)->by($solicitud->ip())->response(
                 fn () => response()->json(['mensaje' => 'Demasiadas solicitudes. Espere un minuto.'], 429)

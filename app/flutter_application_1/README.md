@@ -45,6 +45,17 @@ plugins en Windows active el Modo de desarrollador (`start ms-settings:developer
   enviar», donde se ven los pendientes y los que el servidor rechazó (se pueden descartar).
 - Requieren conexión: iniciar un mantenimiento desde el QR, reportar emergencias y el asistente.
 
+## Notificaciones, soporte y términos
+
+- **Notificaciones** (`lib/estado/notificaciones.dart`): la campana del Inicio abre la bandeja y muestra cuántas hay
+  sin leer. La app escucha el WebSocket del servidor (Laravel Reverb, protocolo de Pusher en
+  `lib/datos/tiempo_real.dart`) en el canal privado del usuario; lo nuevo sale en pantalla y una emergencia recién
+  reportada sale en rojo, vibra y tiene «Ver». Sin WebSocket la bandeja se consulta cada minuto. Con la app cerrada
+  no llegan avisos del sistema (eso requeriría notificaciones push).
+- **Soporte técnico** (Mi perfil): fallas, dudas, PQR y solicitudes de datos personales, con su estado y respuesta.
+- **Términos y datos**: la primera vez que entra (y con cada versión nueva de la política) el usuario acepta los
+  términos y autoriza el tratamiento de sus datos; los documentos se abren en el navegador.
+
 ## Diseño (prototipo SIGMA)
 
 Mismo sistema visual del panel web: morado #4E29AA, verde lima para datos en vivo y verde/ámbar/rojo

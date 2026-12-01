@@ -83,12 +83,15 @@ describe('QR del ascensor', () => {
     expect(screen.getByText(/no intente abrir las puertas/)).toBeInTheDocument();
     await usuario.type(screen.getByLabelText(/Su nombre/), 'Laura Gómez');
     await usuario.type(screen.getByLabelText(/Teléfono de contacto/), '3001234567');
+    // Sin la autorización de datos (Ley 1581) no se puede enviar.
+    expect(screen.getByRole('button', { name: 'Enviar reporte' })).toBeDisabled();
+    await usuario.click(screen.getByLabelText(/Autorizo el uso de mi nombre y teléfono/));
     await usuario.click(screen.getByRole('button', { name: 'Enviar reporte' }));
 
     expect(await screen.findByText('Recibimos su reporte')).toBeInTheDocument();
     expect(screen.getByText('EM-2026-00010')).toBeInTheDocument();
     const envio = llamadas.find((l) => l.clave === 'POST /publico/ascensores/abc123/reportes');
-    expect(envio.cuerpo).toMatchObject({ tipo: 'atrapamiento', personas_atrapadas: true, reportante_nombre: 'Laura Gómez', reportante_telefono: '3001234567' });
+    expect(envio.cuerpo).toMatchObject({ tipo: 'atrapamiento', personas_atrapadas: true, reportante_nombre: 'Laura Gómez', reportante_telefono: '3001234567', autorizacion_datos: true });
     expect(llamadas.some((l) => l.clave === 'POST /emergencias')).toBe(false);
   });
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { KeyRound, ShieldCheck, Smartphone } from "lucide-react";
 import { autenticacion } from "../api/servicios";
 import { olvidarConfianza } from "../api/confianza";
@@ -82,6 +83,7 @@ export default function Perfil() {
             />
           </Tarjeta>
           <TarjetaSeguridad />
+          <TarjetaPrivacidad />
           <TarjetaDemostracion />
         </div>
         <Tarjeta titulo="Cambiar contraseña">
@@ -256,6 +258,34 @@ function TarjetaSeguridad() {
           <CampoContrasena etiqueta="Su contraseña" obligatorio valor={password} alCambiar={setPassword} error={errorClave} autoComplete="current-password" autoFocus />
         </form>
       </Modal>
+    </Tarjeta>
+  );
+}
+
+/** Privacidad y datos (Ley 1581): cuándo aceptó la política, los documentos y cómo pedir sus datos o su eliminación. */
+function TarjetaPrivacidad() {
+  const { usuario } = useAutenticacion();
+  return (
+    <Tarjeta titulo="Privacidad y datos">
+      <p style={{ marginTop: 0 }}>
+        {usuario?.politicas_aceptadas_en
+          ? `Aceptó los términos y la política de datos el ${fechaHora(usuario.politicas_aceptadas_en)}.`
+          : "Aún no ha aceptado los términos y la política de datos."}
+      </p>
+      <p className="campo__ayuda" style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px" }}>
+        <a href="/legal/terminos" target="_blank" rel="noreferrer">Términos y condiciones</a>
+        <a href="/legal/tratamiento-datos" target="_blank" rel="noreferrer">Política de tratamiento de datos</a>
+        <a href="/legal/privacidad" target="_blank" rel="noreferrer">Política de privacidad</a>
+        <a href="/legal/cookies" target="_blank" rel="noreferrer">Cookies</a>
+      </p>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <Link className="boton boton--secundario boton--pequeno" to="/soporte/solicitudes?categoria=datos_personales&tipo=consulta">
+          Consultar mis datos
+        </Link>
+        <Link className="boton boton--secundario boton--pequeno" to="/soporte/solicitudes?categoria=datos_personales&tipo=supresion">
+          Solicitar eliminación de mis datos
+        </Link>
+      </div>
     </Tarjeta>
   );
 }

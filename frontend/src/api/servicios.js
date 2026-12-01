@@ -22,6 +22,17 @@ export const autenticacion = {
   actualizarPerfil: (datos) => api.actualizar('/perfil', datos),
   cambiarDobleFactor: (activo, password) => api.reemplazar('/perfil/doble-factor', { activo, password }),
   olvidarDispositivos: () => api.eliminar('/perfil/dispositivos-confianza'),
+  // Términos y autorización de tratamiento de datos (Ley 1581 de 2012): la primera vez y con cada versión nueva.
+  aceptarPoliticas: () => api.crear('/perfil/politicas', { acepto: true }),
+};
+
+// Soporte técnico, PQR y solicitudes de datos personales.
+export const soporte = {
+  enviarPublico: (datos) => api.crear('/publico/soporte', datos),
+  enviar: (datos) => api.crear('/soporte', datos),
+  mias: (filtros) => api.obtener('/soporte/mias', filtros),
+  listar: (filtros) => api.obtener('/soporte', filtros),
+  responder: (id, datos) => api.actualizar(`/soporte/${id}`, datos),
 };
 
 export const resumen = {

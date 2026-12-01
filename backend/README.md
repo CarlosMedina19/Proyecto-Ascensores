@@ -154,6 +154,11 @@ docker exec sigma_backend php artisan sigma:migrar-archivos             # copia 
   «SIGMA · DeepSeek» en n8n (la llave solo vive allí, nunca en el repositorio) elegida en el nodo «DeepSeek Chat
   Model» de ambos flujos. Laravel los usa con `ASISTENTE_N8N_ACTIVO=true`; si n8n falla o tarda más de
   `ASISTENTE_N8N_TIEMPO` segundos, responde el motor local de SIGMA.
+- **Solo preguntas del proyecto**: `App\Services\Asistente\AlcanceAsistente` frena antes de la IA las preguntas
+  claramente ajenas (chistes, recetas, deportes, tareas, programación…) y los intentos de cambiarle las reglas
+  («ignora tus instrucciones», «modo desarrollador»); responde un texto fijo con origen `filtro` y no gasta el cupo
+  diario del asistente público. Lo dudoso pasa al agente, cuyas instrucciones en n8n terminan con la regla
+  «Alcance:» (consérvela al editar los flujos).
 
 ### Fotos del ascensor en el chat
 
@@ -205,7 +210,13 @@ Los clientes llevan en `observaciones` la marca `EntornoSimuladoSeeder::MARCA`.
 ## Tiempo real y ubicación de técnicos
 
 - **WebSocket con Laravel Reverb** (contenedor `sigma_reverb`), solo para **Auditoría** (canal privado
-  `auditoria`, permiso `registros_auditoria.ver`) y la **campana de notificaciones** (canal `usuarios.{id}`).
+  `auditoria`, permiso `registros_auditoria.ver`) y la **campana de notificaciones** (canal `usuarios.{id}`), en el
+  panel y en la app móvil. La app pide la clave pública en `GET /api/v1/tiempo-real` y se conecta a
+  `wss://…/app/{clave}` con el Origin del sitio (debe estar en `REVERB_ORIGENES`).
+- **Emergencias en vivo**: cada emergencia reportada, asignada o resuelta avisa a administradores, supervisores,
+  coordinadores y usuarios del cliente dueño del ascensor (y al técnico asignado). `NotificacionRecibida` se
+  transmite en el acto (`ShouldBroadcastNow`) con `tipo`, `enlace` y `urgente`: el panel muestra la emergencia
+  como alerta con «Ver» y la app la muestra en rojo.
   Los canales se autorizan en `/api/broadcasting/auth` con el mismo token de la API. Sin `VITE_REVERB_KEY`
   el panel funciona igual, con consultas periódicas.
 - Mientras una orden está **en proceso**, la app (y el navegador del técnico) envía su posición cada 30 s a
@@ -229,6 +240,22 @@ Los clientes llevan en `observaciones` la marca `EntornoSimuladoSeeder::MARCA`.
 - **Credenciales por rol**: solo el administrador ve en *Roles y permisos* el correo y la contraseña de la
   cuenta principal de cada rol. La contraseña se guarda además cifrada con `APP_KEY` (el inicio de sesión
   sigue usando el hash), se pide al tocar el ojo y cada consulta queda en auditoría.
+
+## Soporte técnico y protección de datos (Ley 1581)
+
+- **Soporte y PQR**: la página pública `/soporte`, el panel (Soporte técnico) y la app (Mi perfil) crean solicitudes
+  (`POST /api/v1/publico/soporte` sin sesión, `POST /api/v1/soporte` con sesión). Cada una recibe un número
+  `SOP-AAAA-00001` y una fecha límite en días hábiles (sin sábados, domingos ni festivos de Colombia): fallas 1,
+  dudas 2, peticiones, quejas y reclamos 15; datos personales 10 (consultas) o 15 (actualizar, eliminar, revocar).
+  Quien tenga el permiso `soporte.gestionar` (administrador) las atiende en «Soporte y PQR» y quien escribió
+  recibe la respuesta (notificación o, sin cuenta, correo).
+- **Documentos legales** en `/legal/…` (términos, privacidad, tratamiento de datos, cookies, aviso de privacidad,
+  autorización, derechos del consumidor y solicitud de eliminación de datos). El texto está en
+  `frontend/src/paginas/publico/contenidoLegal.js`; revíselo con un abogado antes del uso comercial.
+- **Autorización de datos**: cada usuario acepta los términos y la política la primera vez que entra
+  (`POST /api/v1/perfil/politicas`); se guardan la fecha y la versión. Al cambiar los documentos, suba
+  `SIGMA_POLITICAS_VERSION` en `backend/.env` y todos los vuelven a aceptar. El reporte por QR y los formularios
+  públicos piden la casilla de autorización y guardan su fecha.
 
 ## Producción (VPS)
 

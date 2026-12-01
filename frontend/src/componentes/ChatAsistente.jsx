@@ -220,6 +220,13 @@ export default function ChatAsistente({ modo = 'panel', titulo = 'Asistente SIGM
               <Send size={17} />
             </button>
           </form>
+          {/* El asistente usa un proveedor de IA: se avisa y se enlaza la política (Ley 1581). */}
+          <p className="asistente__aviso">
+            Responde solo sobre SIGMA. No escriba datos sensibles.{' '}
+            <a href="/legal/privacidad" target="_blank" rel="noreferrer">
+              Privacidad
+            </a>
+          </p>
         </section>
       )}
 

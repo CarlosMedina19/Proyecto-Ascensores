@@ -9,7 +9,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
- * Bandeja de notificaciones del usuario autenticado (avisos de mantenimiento y de contratos).
+ * Bandeja de notificaciones del usuario autenticado (emergencias, órdenes, mantenimientos, contratos…),
+ * la usan el panel y la app móvil.
  */
 class NotificacionController extends Controller
 {
@@ -33,6 +34,18 @@ class NotificacionController extends Controller
         $registro->markAsRead();
 
         return response()->json(['mensaje' => 'Notificación marcada como leída']);
+    }
+
+    /**
+     * Datos públicos del WebSocket para la app móvil: la clave de Reverb (la misma que lleva el panel compilado).
+     * La app se conecta a /app/{clave} en el mismo dominio y se autoriza en /api/broadcasting/auth con su token.
+     * Sin Reverb configurado devuelve clave null y la app consulta la bandeja cada minuto.
+     */
+    public function tiempoReal(): JsonResponse
+    {
+        $clave = config('broadcasting.default') === 'reverb' ? config('broadcasting.connections.reverb.key') : null;
+
+        return response()->json(['datos' => ['clave' => filled($clave) ? $clave : null, 'canal' => 'private-usuarios.'.auth()->id()]]);
     }
 
     public function marcarTodasLeidas(Request $solicitud): JsonResponse

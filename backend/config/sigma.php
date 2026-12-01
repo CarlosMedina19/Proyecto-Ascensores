@@ -6,6 +6,12 @@
  */
 return [
 
+    // Términos y condiciones y política de tratamiento de datos: al cambiar la versión, cada usuario vuelve a
+    // aceptarlos la próxima vez que entra (queda la fecha como prueba de la autorización, Ley 1581 de 2012).
+    'politicas' => [
+        'version' => env('SIGMA_POLITICAS_VERSION', '2026-12-01'),
+    ],
+
     'sesion' => [
         // RF-001: la sesión se cierra tras 10 minutos de inactividad.
         'minutos_inactividad' => (int) env('SIGMA_MINUTOS_INACTIVIDAD', 10),

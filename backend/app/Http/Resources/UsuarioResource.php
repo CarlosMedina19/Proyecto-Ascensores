@@ -25,6 +25,8 @@ class UsuarioResource extends RecursoApi
             ] : null),
             'correo_verificado_en' => $this->correo_verificado_en?->toIso8601String(),
             'ultimo_acceso_en' => $this->ultimo_acceso_en?->toIso8601String(),
+            'politicas_aceptadas_en' => $this->politicas_aceptadas_en?->toIso8601String(),
+            'politicas_pendientes' => $this->politicas_version !== config('sigma.politicas.version'),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CalendarClock, FileWarning, Siren } from 'lucide-react';
+import { Bell, CalendarClock, FileWarning, LifeBuoy, Siren } from 'lucide-react';
 import { notificaciones } from '../api/servicios';
 import { escuchar, tiempoRealDisponible } from '../api/tiempoReal';
 import { useAutenticacion } from '../contexto/AutenticacionContexto';
@@ -13,6 +13,7 @@ const esEmergencia = (notificacion) => Boolean(notificacion?.tipo?.includes('Eme
 
 function iconoDe(notificacion) {
   if (esEmergencia(notificacion)) return Siren;
+  if (notificacion.tipo?.includes('Soporte')) return LifeBuoy;
   return notificacion.tipo?.includes('Contrato') ? FileWarning : CalendarClock;
 }
 

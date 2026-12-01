@@ -103,6 +103,15 @@ class AutenticacionController extends Controller
         return new UsuarioResource($solicitud->user()->load(['rol.permisos', 'cliente'])->loadCount(['dispositivosConfianza' => fn ($c) => $c->where('expira_en', '>', now())]));
     }
 
+    /** Acepta los términos y autoriza el tratamiento de datos (Ley 1581 de 2012): queda la fecha y la versión. */
+    public function aceptarPoliticas(Request $solicitud): UsuarioResource
+    {
+        $solicitud->validate(['acepto' => ['accepted']], ['acepto.accepted' => 'Debe aceptar los términos y la política de datos para continuar.']);
+        $solicitud->user()->forceFill(['politicas_aceptadas_en' => now(), 'politicas_version' => config('sigma.politicas.version')])->save();
+
+        return $this->perfil($solicitud);
+    }
+
     public function cambiarContrasena(CambiarContrasenaRequest $solicitud): JsonResponse
     {
         $this->servicioAutenticacion->cambiarContrasena(

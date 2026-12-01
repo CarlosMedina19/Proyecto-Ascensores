@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
+  LifeBuoy,
   BadgeCheck,
   Briefcase,
   Building2,
@@ -33,6 +34,7 @@ import {
 } from 'lucide-react';
 import { useAutenticacion } from '../contexto/AutenticacionContexto';
 import ChatAsistente from './ChatAsistente';
+import AceptarPoliticas from './AceptarPoliticas';
 import { useInactividad } from '../hooks/useInactividad';
 import { useTema } from '../hooks/useTema';
 import { autenticacion } from '../api/servicios';
@@ -46,7 +48,7 @@ import RecorridoGuiado, { abrirRecorrido, recorridoVisto } from './RecorridoGuia
 import { useDemostracion } from '../hooks/useDemostracion';
 
 /** Opciones del menú lateral y el permiso que requiere cada una (RF-002). */
-function opcionesMenu(esCliente, esTecnico, verAuditoria) {
+function opcionesMenu(esCliente, esTecnico, verAuditoria, gestionaSoporte) {
   return [
     { grupo: 'Operación' },
     { ruta: '/inicio', texto: 'Panel', icono: LayoutDashboard },
@@ -84,6 +86,8 @@ function opcionesMenu(esCliente, esTecnico, verAuditoria) {
     { ruta: '/configuracion/planilla', texto: 'Planilla técnica', icono: ListChecks, permiso: 'configuracion.editar' },
     { grupo: 'Cuenta' },
     { ruta: '/perfil', texto: 'Mi perfil', icono: CircleUser },
+    // Soporte técnico para todos; el administrador ve la bandeja de solicitudes, PQR y datos personales.
+    { ruta: '/soporte/solicitudes', texto: gestionaSoporte ? 'Soporte y PQR' : 'Soporte técnico', icono: LifeBuoy },
   ];
 }
 
@@ -142,7 +146,7 @@ export default function Estructura() {
   const { segundosRestantes, mantenerSesion } = useInactividad({ minutos: minutosInactividad, alPing, alExpirar });
 
   // Oculta los grupos que quedan vacíos por falta de permisos.
-  const visibles = opcionesMenu(esCliente, esTecnico, tienePermiso('registros_auditoria.ver')).filter((o) => o.grupo || !o.permiso || tienePermiso(o.permiso));
+  const visibles = opcionesMenu(esCliente, esTecnico, tienePermiso('registros_auditoria.ver'), tienePermiso('soporte.gestionar')).filter((o) => o.grupo || !o.permiso || tienePermiso(o.permiso));
   const menu = visibles.filter((o, i) => !o.grupo || (visibles[i + 1] && !visibles[i + 1].grupo));
   const ruta = ubicacion.pathname;
   const hijoActual = menu.flatMap((o) => o.hijos || []).find((h) => ruta.startsWith(h.ruta));
@@ -281,7 +285,8 @@ export default function Estructura() {
         <main className="contenido" key={ubicacion.pathname}>
           <Outlet />
         </main>
-        <RecorridoGuiado />
+        {/* Primero la aceptación de términos y datos; el recorrido guiado espera a que acepte. */}
+        {usuario?.politicas_pendientes ? <AceptarPoliticas /> : <RecorridoGuiado />}
         <ChatAsistente
           modo="panel"
           titulo="Asistente SIGMA"

@@ -6,7 +6,7 @@ import { useAutenticacion } from '../../contexto/AutenticacionContexto';
 import { useNotificar } from '../../contexto/NotificacionesContexto';
 import { useFormulario } from '../../hooks/useFormulario';
 import { Alerta, Cargando } from '../../componentes/Basicos';
-import { CampoArea, CampoTexto } from '../../componentes/Campos';
+import { CampoArea, CampoTexto, Casilla } from '../../componentes/Campos';
 import { Marca } from '../../componentes/Marca';
 import { TIPOS_EMERGENCIA } from '../../utilidades/servicio';
 import { fecha } from '../../utilidades/formato';
@@ -117,6 +117,7 @@ function ReporteVisitante({ codigo, usuario, alVolver }) {
     descripcion: '',
     reportante_nombre: usuario?.nombre ?? '',
     reportante_telefono: usuario?.telefono ?? '',
+    autorizacion_datos: false,
   });
 
   async function alEnviar(evento) {
@@ -128,6 +129,7 @@ function ReporteVisitante({ codigo, usuario, alVolver }) {
         descripcion: datos.descripcion || null,
         reportante_nombre: datos.reportante_nombre,
         reportante_telefono: datos.reportante_telefono,
+        autorizacion_datos: datos.autorizacion_datos,
       }),
     );
     if (r) setRecibido(r);
@@ -176,7 +178,24 @@ function ReporteVisitante({ codigo, usuario, alVolver }) {
         ayuda="Lo llamaremos si necesitamos más información."
       />
       <CampoArea etiqueta="Detalles (opcional)" rows={3} valor={datos.descripcion} alCambiar={cambiar('descripcion')} error={error('descripcion')} placeholder="Piso, ruido, puertas…" />
-      <button type="submit" className="boton boton--peligro boton--bloque boton--alto" disabled={enviando || !datos.tipo}>
+      {/* Ley 1581: autorización del nombre y el teléfono, solo para atender esta emergencia. */}
+      <div>
+        <Casilla
+          etiqueta={
+            <span>
+              Autorizo el uso de mi nombre y teléfono para atender este reporte (
+              <Link to="/legal/tratamiento-datos" target="_blank">
+                política de datos
+              </Link>
+              ).
+            </span>
+          }
+          valor={datos.autorizacion_datos}
+          alCambiar={cambiar('autorizacion_datos')}
+        />
+        {error('autorizacion_datos') && <span className="campo__error">{error('autorizacion_datos')}</span>}
+      </div>
+      <button type="submit" className="boton boton--peligro boton--bloque boton--alto" disabled={enviando || !datos.tipo || !datos.autorizacion_datos}>
         {enviando ? 'Enviando…' : 'Enviar reporte'}
       </button>
       <button type="button" className="boton boton--secundario boton--bloque" onClick={alVolver} disabled={enviando}>

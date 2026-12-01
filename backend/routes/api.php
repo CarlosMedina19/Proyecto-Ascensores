@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\RegistroAuditoriaController;
 use App\Http\Controllers\Api\ResumenController;
 use App\Http\Controllers\Api\RolController;
 use App\Http\Controllers\Api\ServicioController;
+use App\Http\Controllers\Api\SoporteController;
 use App\Http\Controllers\Api\TecnicoController;
 use App\Http\Controllers\Api\UbicacionController;
 use App\Http\Controllers\Api\UsuarioController;
@@ -54,6 +55,9 @@ Route::get('/verificar-correo/{usuario}/{hash}', [AutenticacionController::class
 // Reporte de fallas por el QR de la cabina, sin iniciar sesión.
 Route::get('/publico/ascensores/{codigo}', [ServicioController::class, 'ascensorPublico'])->middleware('throttle:30,1');
 Route::post('/publico/ascensores/{codigo}/reportes', [ServicioController::class, 'reportarPorQr'])->middleware('throttle:reporte-qr');
+// Soporte técnico y solicitudes de datos personales desde la página pública (Ley 1581 de 2012).
+Route::get('/publico/soporte/catalogos', [SoporteController::class, 'catalogos'])->middleware('throttle:60,1');
+Route::post('/publico/soporte', [SoporteController::class, 'publico'])->middleware('throttle:soporte-publico');
 // Asistente de la página pública (información general y contacto).
 Route::post('/publico/asistente', [AsistenteController::class, 'publico'])->middleware('throttle:asistente-publico');
 
@@ -72,6 +76,15 @@ Route::middleware(['auth:sanctum', LimitarTokenAsistente::class, EnvioSinDuplica
     Route::patch('/perfil', [AutenticacionController::class, 'actualizarPerfil']);
     Route::put('/perfil/doble-factor', [AutenticacionController::class, 'cambiarDobleFactor'])->middleware('throttle:10,1');
     Route::delete('/perfil/dispositivos-confianza', [AutenticacionController::class, 'olvidarDispositivos'])->middleware('throttle:10,1');
+    // Aceptación de los términos y autorización del tratamiento de datos (la primera vez y con cada versión nueva).
+    Route::post('/perfil/politicas', [AutenticacionController::class, 'aceptarPoliticas'])->middleware('throttle:10,1');
+
+    // Soporte técnico: cada usuario crea y consulta sus solicitudes; el administrador las atiende.
+    Route::get('/soporte/catalogos', [SoporteController::class, 'catalogos']);
+    Route::get('/soporte/mias', [SoporteController::class, 'mias']);
+    Route::post('/soporte', [SoporteController::class, 'store'])->middleware('throttle:10,1');
+    Route::get('/soporte', [SoporteController::class, 'index']);
+    Route::patch('/soporte/{soporte}', [SoporteController::class, 'responder']);
     Route::get('/resumen', [ResumenController::class, 'index']);
     Route::get('/panel', PanelController::class);
     Route::get('/buscar', BusquedaController::class)->middleware('throttle:60,1');
@@ -124,6 +137,8 @@ Route::middleware(['auth:sanctum', LimitarTokenAsistente::class, EnvioSinDuplica
     Route::get('/notificaciones', [NotificacionController::class, 'index']);
     Route::patch('/notificaciones/leer-todas', [NotificacionController::class, 'marcarTodasLeidas']);
     Route::patch('/notificaciones/{notificacion}/leer', [NotificacionController::class, 'marcarLeida']);
+    // Clave pública del WebSocket (Reverb) para que la app móvil reciba las notificaciones en vivo.
+    Route::get('/tiempo-real', [NotificacionController::class, 'tiempoReal']);
 
     // Configuración del sistema y periodicidades (RF-011).
     Route::get('/configuracion', [ConfiguracionController::class, 'index']);

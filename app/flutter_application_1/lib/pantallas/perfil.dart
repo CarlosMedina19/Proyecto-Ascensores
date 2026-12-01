@@ -7,6 +7,8 @@ import '../estado/preferencias.dart';
 import '../estado/sesion.dart';
 import '../widgets/aviso_actualizacion.dart';
 import '../widgets/comunes.dart';
+import 'legal.dart';
+import 'soporte.dart';
 
 /// Datos de la cuenta, cambio de contraseña (RF-001), tema y cierre de sesión.
 class PantallaPerfil extends StatelessWidget {
@@ -51,6 +53,7 @@ class PantallaPerfil extends StatelessWidget {
             ('Cliente', usuario.clienteNombre),
             ('Último acceso', fechaHora(usuario.ultimoAcceso)),
             ('Cierre por inactividad', '${sesion.minutosInactividad} min'),
+            ('Aceptó términos y datos', fechaHora(usuario.politicasAceptadasEn)),
           ]),
           const SizedBox(height: 18),
           Card(
@@ -79,6 +82,31 @@ class PantallaPerfil extends StatelessWidget {
                 ),
                 const Divider(),
                 const _VersionApp(),
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.support_agent_outlined),
+                  title: const Text('Soporte técnico'),
+                  subtitle: const Text('Fallas, dudas, peticiones, quejas y reclamos'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PantallaSoporte())),
+                ),
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.policy_outlined),
+                  title: const Text('Términos y políticas'),
+                  subtitle: const Text('Privacidad, datos personales, cookies y derechos del consumidor'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PantallaLegal())),
+                ),
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.delete_outline),
+                  title: const Text('Solicitar eliminación de mis datos'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PantallaSoporte(categoriaInicial: 'datos_personales', tipoDatosInicial: 'supresion')),
+                  ),
+                ),
               ],
             ),
           ),

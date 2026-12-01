@@ -132,12 +132,14 @@ class PruebasServicioComercialTest extends TestCase
             'tipo' => 'atrapamiento',
             'reportante_nombre' => 'Portería Torre A',
             'reportante_telefono' => '601 555 1234',
+            'autorizacion_datos' => true,
             'descripcion' => 'Cabina detenida entre el piso 3 y el 4.',
         ])->assertCreated()->assertJsonPath('datos.minutos_objetivo', 30);
 
         $emergencia = Emergencia::firstOrFail();
         $this->assertSame('qr', $emergencia->origen);
         $this->assertTrue($emergencia->personas_atrapadas);
+        $this->assertNotNull($emergencia->autorizacion_datos_en, 'queda la prueba de la autorización de datos');
         $this->assertMatchesRegularExpression('/^EM-\d{4}-00001$/', $emergencia->numero);
     }
 
@@ -146,10 +148,10 @@ class PruebasServicioComercialTest extends TestCase
         RateLimiter::clear('qr-ip|127.0.0.1');
         $this->postJson("/api/v1/publico/ascensores/{$this->equipo->codigo_qr}/reportes", ['tipo' => 'falla'])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['reportante_nombre', 'reportante_telefono'], 'errores');
-        $this->postJson('/api/v1/publico/ascensores/codigo-inventado/reportes', ['tipo' => 'falla', 'reportante_nombre' => 'X', 'reportante_telefono' => '3001234567'])
+            ->assertJsonValidationErrors(['reportante_nombre', 'reportante_telefono', 'autorizacion_datos'], 'errores');
+        $this->postJson('/api/v1/publico/ascensores/codigo-inventado/reportes', ['tipo' => 'falla', 'reportante_nombre' => 'X', 'reportante_telefono' => '3001234567', 'autorizacion_datos' => true])
             ->assertNotFound();
-        $valido = ['tipo' => 'falla', 'reportante_nombre' => 'Portería', 'reportante_telefono' => '3001234567'];
+        $valido = ['tipo' => 'falla', 'reportante_nombre' => 'Portería', 'reportante_telefono' => '3001234567', 'autorizacion_datos' => true];
         $this->postJson("/api/v1/publico/ascensores/{$this->equipo->codigo_qr}/reportes", $valido)->assertCreated();
         // Tres envíos por minuto desde la misma dirección; el cuarto se bloquea.
         $this->postJson("/api/v1/publico/ascensores/{$this->equipo->codigo_qr}/reportes", $valido)
@@ -169,7 +171,7 @@ class PruebasServicioComercialTest extends TestCase
             ->assertJsonValidationErrors(['equipo_id', 'reportante_nombre', 'reportante_telefono'], 'errores');
 
         $this->actingAs($usuarioCliente, 'sanctum')
-            ->postJson($ruta, ['tipo' => 'falla', 'reportante_nombre' => 'Lucía Pardo', 'reportante_telefono' => '3001234567'])
+            ->postJson($ruta, ['tipo' => 'falla', 'reportante_nombre' => 'Lucía Pardo', 'reportante_telefono' => '3001234567', 'autorizacion_datos' => true])
             ->assertCreated();
         $this->assertSame('qr', Emergencia::firstOrFail()->origen);
     }

@@ -14,6 +14,8 @@ class Usuario {
     this.clienteId,
     this.clienteNombre,
     this.ultimoAcceso,
+    this.politicasPendientes = false,
+    this.politicasAceptadasEn,
   });
 
   factory Usuario.desdeJson(Map<String, dynamic> json) {
@@ -28,6 +30,8 @@ class Usuario {
       clienteId: _entero(json['cliente_id']),
       clienteNombre: cliente?['nombre'] as String?,
       ultimoAcceso: _fecha(json['ultimo_acceso_en']),
+      politicasPendientes: json['politicas_pendientes'] == true,
+      politicasAceptadasEn: _fecha(json['politicas_aceptadas_en']),
     );
   }
 
@@ -39,6 +43,10 @@ class Usuario {
   final int? clienteId;
   final String? clienteNombre;
   final DateTime? ultimoAcceso;
+
+  /// Debe aceptar los términos y la política de datos (la primera vez o con una versión nueva).
+  final bool politicasPendientes;
+  final DateTime? politicasAceptadasEn;
 
   bool tienePermiso(String permiso) => permisos.contains(permiso);
   bool get esCliente => rol == 'cliente';
@@ -996,4 +1004,98 @@ class VisitaEnviada {
   final DateTime? salida;
   final String? tecnico;
   final Map<String, int> conteo;
+}
+
+/// Aviso de la bandeja del usuario (GET /notificaciones): emergencias, órdenes, mantenimientos, contratos…
+class Notificacion {
+  Notificacion({
+    required this.id,
+    required this.tipo,
+    required this.titulo,
+    required this.mensaje,
+    this.enlace,
+    this.leida = false,
+    this.urgente = false,
+    this.creada,
+  });
+
+  factory Notificacion.desdeJson(Map<String, dynamic> json) => Notificacion(
+    id: '${json['id']}',
+    tipo: '${json['tipo'] ?? ''}',
+    titulo: '${json['titulo'] ?? ''}',
+    mensaje: '${json['mensaje'] ?? ''}',
+    enlace: json['enlace'] as String?,
+    leida: json['leida'] == true,
+    urgente: json['urgente'] == true,
+    creada: _fecha(json['created_at']),
+  );
+
+  final String id;
+  final String tipo;
+  final String titulo;
+  final String mensaje;
+  final String? enlace;
+  final bool leida;
+
+  /// Emergencia recién reportada: se muestra como alerta.
+  final bool urgente;
+  final DateTime? creada;
+
+  bool get esEmergencia => tipo.contains('Emergencia');
+  bool get esOrden => tipo.contains('Orden');
+
+  /// Pantalla de la app a la que lleva el aviso (las demás solo se marcan como leídas).
+  ({String recurso, int id})? get destino {
+    final coincidencia = RegExp(r'^/(emergencias|ordenes)/(\d+)').firstMatch(enlace ?? '');
+    if (coincidencia == null) return null;
+    return (recurso: coincidencia.group(1)!, id: int.parse(coincidencia.group(2)!));
+  }
+
+  Notificacion comoLeida() =>
+      Notificacion(id: id, tipo: tipo, titulo: titulo, mensaje: mensaje, enlace: enlace, leida: true, urgente: urgente, creada: creada);
+}
+
+/// Solicitud de soporte técnico, PQR o datos personales del usuario (GET /soporte/mias).
+class SolicitudSoporte {
+  SolicitudSoporte({
+    required this.id,
+    required this.numero,
+    required this.categoria,
+    required this.asunto,
+    required this.estado,
+    this.categoriaNombre = '',
+    this.tipoDatosNombre,
+    this.estadoNombre = '',
+    this.respuesta,
+    this.venceEn,
+    this.creada,
+  });
+
+  factory SolicitudSoporte.desdeJson(Map<String, dynamic> json) => SolicitudSoporte(
+    id: _entero(json['id']) ?? 0,
+    numero: '${json['numero'] ?? ''}',
+    categoria: '${json['categoria'] ?? ''}',
+    categoriaNombre: '${json['categoria_nombre'] ?? ''}',
+    tipoDatosNombre: json['tipo_datos_nombre'] as String?,
+    asunto: '${json['asunto'] ?? ''}',
+    estado: '${json['estado'] ?? ''}',
+    estadoNombre: '${json['estado_nombre'] ?? ''}',
+    respuesta: json['respuesta'] as String?,
+    venceEn: _fecha(json['vence_en']),
+    creada: _fecha(json['created_at']),
+  );
+
+  final int id;
+  final String numero;
+  final String categoria;
+  final String categoriaNombre;
+  final String? tipoDatosNombre;
+  final String asunto;
+  final String estado;
+  final String estadoNombre;
+  final String? respuesta;
+  final DateTime? venceEn;
+  final DateTime? creada;
+
+  bool get abierta => estado == 'abierta' || estado == 'en_proceso';
 }

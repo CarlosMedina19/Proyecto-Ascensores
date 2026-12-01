@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Moon, Smartphone, Sun } from 'lucide-react';
 import { Marca } from '../../componentes/Marca';
 import { useTema } from '../../hooks/useTema';
@@ -147,6 +148,9 @@ export default function DisenoAcceso({ children }) {
           <a className="acceso__app" href="/descargas/sigma.apk" download>
             <Smartphone size={13} aria-hidden="true" /> App para Android
           </a>
+          <span className="acceso__legal">
+            <Link to="/legal/terminos">Términos</Link> · <Link to="/legal/tratamiento-datos">Datos personales</Link> · <Link to="/soporte">Soporte</Link>
+          </span>
         </footer>
       </section>
     </div>

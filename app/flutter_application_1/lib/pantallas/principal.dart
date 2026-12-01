@@ -1,14 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../datos/modelos.dart';
 import '../estado/cola_envios.dart';
+import '../estado/notificaciones.dart';
 import '../estado/sesion.dart';
 import 'asistente.dart';
 import 'edificios.dart';
 import 'envios_pendientes.dart';
 import 'equipos.dart';
 import 'inicio.dart';
+import 'notificaciones.dart';
 import 'ordenes.dart';
 import 'perfil.dart';
 import 'visitas.dart';
@@ -49,28 +53,43 @@ class PantallaPrincipal extends StatefulWidget {
 
 class _PantallaPrincipalState extends State<PantallaPrincipal> with WidgetsBindingObserver {
   int _indice = 0;
+  late final Notificaciones _notificaciones;
+  StreamSubscription<Notificacion>? _avisos;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Notificaciones del usuario: bandeja, WebSocket y aviso en pantalla de lo que llega nuevo.
+    _notificaciones = context.read<Notificaciones>();
+    _avisos = _notificaciones.avisos.listen((n) {
+      if (mounted) mostrarAvisoNotificacion(context, n);
+    });
+    final usuario = context.read<Sesion>().usuario;
+    if (usuario != null) unawaited(_notificaciones.iniciar(usuario.id));
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _avisos?.cancel();
+    // Al cerrar la sesión se corta el WebSocket y se olvida la bandeja.
+    unawaited(_notificaciones.detener());
     super.dispose();
   }
 
-  /// Al volver a la app se intenta enviar lo que quedó guardado sin conexión.
+  /// Al volver a la app se intenta enviar lo que quedó guardado sin conexión y se revisan los avisos.
   @override
   void didChangeAppLifecycleState(AppLifecycleState estado) {
-    if (estado == AppLifecycleState.resumed) context.read<ColaEnvios>().sincronizar();
+    if (estado != AppLifecycleState.resumed) return;
+    context.read<ColaEnvios>().sincronizar();
+    unawaited(_notificaciones.alVolver());
   }
 
   @override
   Widget build(BuildContext context) {
     final sesion = context.watch<Sesion>();
+    final noLeidas = context.select<Notificaciones, int>((n) => n.noLeidas);
     final pestanas = _pestanasPara(sesion.usuario!);
     final indice = _indice.clamp(0, pestanas.length - 1);
 
@@ -100,7 +119,15 @@ class _PantallaPrincipalState extends State<PantallaPrincipal> with WidgetsBindi
                   selectedIndex: indice,
                   onDestinationSelected: (i) => setState(() => _indice = i),
                   destinations: [
-                    for (final p in pestanas) NavigationDestination(icon: Icon(p.icono), selectedIcon: Icon(p.iconoActivo), label: p.titulo),
+                    for (final p in pestanas)
+                      // En Inicio está la campana: la pestaña muestra cuántos avisos hay sin leer.
+                      p.titulo == 'Inicio'
+                          ? NavigationDestination(
+                              icon: Badge(isLabelVisible: noLeidas > 0, label: Text(noLeidas > 9 ? '9+' : '$noLeidas'), child: Icon(p.icono)),
+                              selectedIcon: Badge(isLabelVisible: noLeidas > 0, label: Text(noLeidas > 9 ? '9+' : '$noLeidas'), child: Icon(p.iconoActivo)),
+                              label: p.titulo,
+                            )
+                          : NavigationDestination(icon: Icon(p.icono), selectedIcon: Icon(p.iconoActivo), label: p.titulo),
                   ],
                 ),
               ],

@@ -11,6 +11,7 @@ use App\Models\Tecnico;
 use App\Models\Usuario;
 use Database\Seeders\PermisoSeeder;
 use Database\Seeders\RolSeeder;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
@@ -71,7 +72,7 @@ class PruebasEmergenciasTiempoRealTest extends TestCase
     public function test_la_emergencia_llega_en_vivo_al_admin_supervisor_coordinador_y_cliente_del_ascensor(): void
     {
         $this->postJson("/api/v1/publico/ascensores/{$this->equipo->codigo_qr}/reportes", [
-            'tipo' => 'atrapamiento', 'reportante_nombre' => 'Portería', 'reportante_telefono' => '3001234567',
+            'tipo' => 'atrapamiento', 'reportante_nombre' => 'Portería', 'reportante_telefono' => '3001234567', 'autorizacion_datos' => true,
         ])->assertCreated();
         $emergencia = Emergencia::firstOrFail();
 
@@ -109,8 +110,35 @@ class PruebasEmergenciasTiempoRealTest extends TestCase
         Event::assertDispatched(NotificacionRecibida::class, fn (NotificacionRecibida $e) => ! $e->urgente && $e->tipo === 'EmergenciaNotification');
     }
 
+    public function test_la_app_movil_obtiene_la_clave_del_websocket_y_solo_se_autoriza_en_su_canal(): void
+    {
+        config([
+            'broadcasting.default' => 'reverb',
+            'broadcasting.connections.reverb.key' => 'clave-publica',
+            'broadcasting.connections.reverb.secret' => 'secreto',
+            'broadcasting.connections.reverb.app_id' => 'sigma',
+        ]);
+        // Las pruebas arrancan con el broadcaster «null»: los canales se registran de nuevo en Reverb, como en producción.
+        require base_path('routes/channels.php');
+        $cliente = $this->usuarios['cliente'];
+        $token = $cliente->createToken('app')->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/v1/tiempo-real')
+            ->assertOk()
+            ->assertJsonPath('datos.clave', 'clave-publica')
+            ->assertJsonPath('datos.canal', "private-usuarios.{$cliente->id}");
+
+        $this->withToken($token)->postJson('/api/broadcasting/auth', ['socket_id' => '123.456', 'channel_name' => "private-usuarios.{$cliente->id}"])
+            ->assertOk()
+            ->assertJsonStructure(['auth']);
+        $this->withToken($token)->postJson('/api/broadcasting/auth', ['socket_id' => '123.456', 'channel_name' => "private-usuarios.{$this->usuarios['administrador']->id}"])
+            ->assertForbidden();
+        $this->app['auth']->forgetGuards();
+        $this->withoutToken()->getJson('/api/v1/tiempo-real')->assertUnauthorized();
+    }
+
     public function test_el_aviso_se_transmite_sin_volver_a_la_cola(): void
     {
-        $this->assertInstanceOf(\Illuminate\Contracts\Broadcasting\ShouldBroadcastNow::class, new NotificacionRecibida(1, 'Título', 'Mensaje'));
+        $this->assertInstanceOf(ShouldBroadcastNow::class, new NotificacionRecibida(1, 'Título', 'Mensaje'));
     }
 }

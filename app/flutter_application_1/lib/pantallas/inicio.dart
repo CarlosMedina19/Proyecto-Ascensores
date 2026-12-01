@@ -9,6 +9,7 @@ import '../widgets/comunes.dart';
 import 'emergencias.dart';
 import 'equipos.dart';
 import 'escaner_qr.dart';
+import 'notificaciones.dart';
 import 'ordenes.dart';
 
 /// Inicio según el rol: resumen general para el personal administrativo,
@@ -78,7 +79,7 @@ class _PantallaInicioState extends State<PantallaInicio> {
     final esquema = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(titleSpacing: 16, title: const MarcaSigma(tamanoLogo: 30)),
+      appBar: AppBar(titleSpacing: 16, title: const MarcaSigma(tamanoLogo: 30), actions: const [BotonNotificaciones(), SizedBox(width: 4)]),
       // Solo el técnico escanea el QR del ascensor para iniciar el mantenimiento o reportar una anomalía.
       floatingActionButton: usuario.esTecnico
           ? FloatingActionButton.extended(

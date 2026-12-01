@@ -74,6 +74,18 @@ class ClienteApi {
     return _ejecutar(solicitud);
   }
 
+  /// Autoriza un canal privado del WebSocket. La ruta es /api/broadcasting/auth (fuera de /v1) y usa el mismo
+  /// token. Devuelve la firma «clave:hash» que se envía al suscribirse.
+  Future<String?> autorizarCanal(String socketId, String canal) async {
+    final base = urlBase.replaceAll(RegExp(r'/v1/?$'), '');
+    final solicitud = http.Request('POST', Uri.parse('$base/broadcasting/auth'))
+      ..headers['Accept'] = 'application/json'
+      ..headers['Content-Type'] = 'application/json'
+      ..body = jsonEncode({'socket_id': socketId, 'channel_name': canal});
+    final respuesta = await _ejecutar(solicitud);
+    return respuesta['auth'] as String?;
+  }
+
   /// Fase 4: sube un archivo (multipart), por ejemplo una foto de la planilla.
   Future<Map<String, dynamic>> subirArchivo(
     String ruta, {

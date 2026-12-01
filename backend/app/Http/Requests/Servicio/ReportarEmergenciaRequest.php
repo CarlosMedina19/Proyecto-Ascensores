@@ -27,6 +27,8 @@ class ReportarEmergenciaRequest extends FormRequest
             'reportante_nombre' => [$publico ? 'required' : 'nullable', 'string', 'max:120'],
             'reportante_telefono' => [$publico ? 'required' : 'nullable', 'string', 'max:30', 'regex:/^[0-9 +()-]{7,30}$/'],
             'tecnico_id' => [$publico ? 'prohibited' : 'nullable', 'integer', Rule::exists('tecnicos', 'id')],
+            // Ley 1581: quien reporta por el QR autoriza el uso de su nombre y teléfono para atender la emergencia.
+            'autorizacion_datos' => [$publico ? 'accepted' : 'nullable'],
         ];
     }
 
@@ -45,6 +47,7 @@ class ReportarEmergenciaRequest extends FormRequest
     {
         return [
             'reportante_telefono.regex' => 'Escriba un teléfono válido (solo números, espacios, +, paréntesis o guiones).',
+            'autorizacion_datos.accepted' => 'Autorice el uso de su nombre y teléfono para que el técnico pueda contactarlo.',
         ];
     }
 }

@@ -4229,6 +4229,20 @@ span.estado-brm {
   margin: 6px 0 18px;
 }
 
+/* Enlaces legales y de soporte bajo el inicio de sesión. */
+.acceso__legal {
+  flex-basis: 100%;
+  text-align: center;
+}
+
+.acceso__legal a {
+  color: inherit;
+}
+
+.acceso__legal a:hover {
+  color: var(--color-primario);
+}
+
 .acceso__pie {
   font: 11px var(--fuente-mono);
   color: var(--color-texto-tenue);
@@ -8237,6 +8251,19 @@ td.planilla-editor__acciones {
   padding: 10px;
   border-top: 1px solid var(--color-borde);
   background: var(--color-superficie);
+}
+
+/* Aviso de alcance y privacidad bajo el campo del asistente. */
+.asistente__aviso {
+  margin: 0;
+  padding: 0 12px 8px;
+  background: var(--color-superficie);
+  font-size: 11px;
+  color: var(--color-texto-suave);
+}
+
+.asistente__aviso a {
+  color: var(--color-primario);
 }
 
 .asistente__formulario input {

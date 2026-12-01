@@ -63,11 +63,14 @@ class Actualizacion extends ChangeNotifier {
     Future<({String version, int compilacion})> Function()? leerInstalada,
     DateTime Function()? reloj,
   }) : _cliente = cliente ?? http.Client(),
-       habilitada = habilitada ?? (!kIsWeb && defaultTargetPlatform == TargetPlatform.android),
+       habilitada = habilitada ?? (_forzada || (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)),
        _leerInstalada = leerInstalada ?? _instaladaDelSistema,
        _reloj = reloj ?? DateTime.now;
 
   static const _clavePospuesta = 'sigma.actualizacion.pospuesta';
+
+  /// Solo para las capturas del prototipo (versión web): --dart-define=SIGMA_FORZAR_ACTUALIZACION=true.
+  static const _forzada = bool.fromEnvironment('SIGMA_FORZAR_ACTUALIZACION');
 
   /// Revisiones automáticas (al abrir o volver a la app) como mucho cada media hora.
   static const intervalo = Duration(minutes: 30);

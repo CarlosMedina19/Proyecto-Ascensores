@@ -74,6 +74,7 @@ class Usuario extends Authenticatable implements CanResetPassword
             'correo_verificado_en' => 'datetime',
             'bloqueado_hasta' => 'datetime',
             'ultimo_acceso_en' => 'datetime',
+            'politicas_aceptadas_en' => 'datetime',
             'intentos_fallidos' => 'integer',
             'password' => 'hashed',
             'activo' => 'boolean',

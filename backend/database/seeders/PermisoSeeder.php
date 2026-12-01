@@ -81,6 +81,8 @@ class PermisoSeeder extends Seeder
         'inventario.ver' => 'Consultar repuestos, stock y movimientos de inventario',
         'inventario.gestionar' => 'Registrar, editar, activar, desactivar y eliminar repuestos',
         'inventario.movimientos' => 'Registrar entradas, salidas, devoluciones y ajustes de inventario',
+        // Soporte técnico, PQR y solicitudes de datos personales (Ley 1581 de 2012).
+        'soporte.gestionar' => 'Atender las solicitudes de soporte, PQR y datos personales',
     ];
 
     public function run(): void

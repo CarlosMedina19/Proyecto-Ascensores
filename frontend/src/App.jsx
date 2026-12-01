@@ -1,4 +1,4 @@
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import TransicionPuertas from './componentes/TransicionPuertas';
 import { ProveedorAutenticacion } from './contexto/AutenticacionContexto';
 import { ProveedorNotificaciones } from './contexto/NotificacionesContexto';
@@ -55,6 +55,9 @@ import DetalleCotizacion from './paginas/servicio/DetalleCotizacion';
 import Certificaciones from './paginas/servicio/Certificaciones';
 import Indicadores from './paginas/servicio/Indicadores';
 import ReportarFalla from './paginas/publico/ReportarFalla';
+import SoportePublico from './paginas/publico/SoportePublico';
+import Legal from './paginas/publico/Legal';
+import SolicitudesSoporte from './paginas/soporte/SolicitudesSoporte';
 
 const conPermiso = (permiso, elemento) => <ConPermiso permiso={permiso}>{elemento}</ConPermiso>;
 
@@ -75,9 +78,15 @@ export default function App() {
             {/* Reporte de fallas desde el QR de la cabina: no pide sesión. */}
             <Route path="/reportar/:codigo" element={<ReportarFalla />} />
 
+            {/* Soporte técnico y documentos legales (términos, privacidad, datos personales, cookies, consumidor). */}
+            <Route path="/soporte" element={<SoportePublico />} />
+            <Route path="/legal" element={<Navigate to="/legal/terminos" replace />} />
+            <Route path="/legal/:documento" element={<Legal />} />
+
             <Route element={<RutaPrivada><Estructura /></RutaPrivada>}>
               <Route path="/inicio" element={<Inicio />} />
               <Route path="/perfil" element={<Perfil />} />
+              <Route path="/soporte/solicitudes" element={<SolicitudesSoporte />} />
 
               <Route path="/clientes" element={conPermiso('clientes.ver', <ListaClientes key="inicio" vista="conjunto" />)} />
               <Route path="/clientes/todos" element={conPermiso('clientes.ver', <ListaClientes key="clientes" vista="clientes" />)} />

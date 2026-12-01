@@ -1,0 +1,302 @@
+/* Páginas públicas de soporte y documentos legales. Usan los tokens del panel y la estructura de la landing. */
+
+.pagina-publica__contenido {
+  padding-block: 32px 56px;
+}
+
+/* Sin las secciones de la landing, las acciones van a la derecha del encabezado. */
+.pagina-publica .landing-nav__acciones {
+  margin-left: auto;
+}
+
+.pagina-publica__enlace {
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--color-texto-suave);
+  text-decoration: none;
+}
+
+.pagina-publica__enlace:hover {
+  color: var(--color-texto);
+  background: var(--color-superficie-suave);
+}
+
+.pagina-publica__pie-enlaces,
+.landing-pie__legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.pagina-publica__pie-enlaces a,
+.landing-pie__legal a {
+  font-size: 13px;
+  color: var(--color-texto-suave);
+  text-decoration: none;
+}
+
+.pagina-publica__pie-enlaces a:hover,
+.landing-pie__legal a:hover {
+  color: var(--color-primario);
+  text-decoration: underline;
+}
+
+.landing-pie__legal {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--landing-borde-tarjeta);
+}
+
+/* Documentos legales: índice + texto con ancho de lectura cómodo. */
+.legal {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+}
+
+.legal__indice {
+  position: sticky;
+  top: 88px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.legal__indice-titulo {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-texto-suave);
+}
+
+.legal__indice-enlace {
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--color-texto-suave);
+  text-decoration: none;
+}
+
+.legal__indice-enlace:hover {
+  background: var(--color-superficie-suave);
+  color: var(--color-texto);
+}
+
+.legal__indice-enlace.activo {
+  background: color-mix(in srgb, var(--color-primario) 12%, transparent);
+  color: var(--color-primario);
+  font-weight: 600;
+}
+
+.legal__documento {
+  max-width: 760px;
+  line-height: 1.7;
+}
+
+.legal__documento h1 {
+  margin: 0 0 8px;
+  font: 600 clamp(28px, 4vw, 38px) / 1.15 var(--fuente-titulos);
+}
+
+.legal__resumen {
+  margin: 0;
+  font-size: 17px;
+  color: var(--color-texto-suave);
+}
+
+.legal__fecha {
+  margin: 8px 0 28px;
+  font-size: 13px;
+  color: var(--color-texto-suave);
+}
+
+.legal__seccion {
+  padding-top: 18px;
+  border-top: 1px solid var(--color-borde);
+  margin-top: 18px;
+}
+
+.legal__seccion h2 {
+  margin: 0 0 8px;
+  font: 600 19px / 1.3 var(--fuente-titulos);
+}
+
+.legal__seccion p {
+  margin: 0 0 10px;
+}
+
+.legal__seccion ul {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+
+.legal__seccion li + li {
+  margin-top: 6px;
+}
+
+.legal__enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-weight: 600;
+}
+
+.legal__formulario,
+.soporte-publico__formulario {
+  padding: 24px;
+  border: 1px solid var(--landing-borde-tarjeta);
+  border-radius: 16px;
+  background: var(--color-superficie);
+  box-shadow: var(--landing-sombra-tarjeta);
+}
+
+.legal__formulario {
+  margin-top: 28px;
+}
+
+@media (max-width: 860px) {
+  .legal {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .legal__indice {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+/* Soporte técnico. */
+.soporte-publico {
+  display: grid;
+  gap: 24px;
+  max-width: 980px;
+}
+
+.soporte-publico__cabecera {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  color: var(--color-primario);
+}
+
+.soporte-publico__cabecera h1 {
+  margin: 0;
+  color: var(--color-texto);
+  font: 600 clamp(28px, 4vw, 38px) / 1.15 var(--fuente-titulos);
+}
+
+.soporte-publico__cabecera p {
+  margin: 6px 0 0;
+  color: var(--color-texto-suave);
+  font-size: 16px;
+}
+
+.soporte-publico__canales {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.soporte-canal {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 16px;
+  border: 1px solid var(--landing-borde-tarjeta);
+  border-radius: 14px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.soporte-canal svg {
+  color: var(--color-primario);
+}
+
+.soporte-canal span {
+  color: var(--color-texto-suave);
+}
+
+a.soporte-canal:hover {
+  border-color: var(--color-primario);
+}
+
+.soporte-canal--urgente svg {
+  color: var(--color-peligro);
+}
+
+.soporte-publico__formulario h2 {
+  margin: 0 0 12px;
+  font: 600 20px / 1.3 var(--fuente-titulos);
+}
+
+.soporte-publico__sesion,
+.soporte-publico__legal {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-texto-suave);
+}
+
+/* Confirmación del formulario de soporte (también en el panel). */
+.soporte-recibido {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px;
+  text-align: center;
+}
+
+.soporte-recibido svg {
+  color: var(--color-exito);
+}
+
+.soporte-recibido h3 {
+  margin: 4px 0 0;
+}
+
+.soporte-recibido p {
+  margin: 0;
+}
+
+/* Aviso de cookies (informativo). */
+.aviso-cookies {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 60;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: min(760px, calc(100vw - 32px));
+  padding: 14px 18px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+  box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.45);
+  font-size: 14px;
+}
+
+.aviso-cookies p {
+  margin: 0;
+  color: var(--color-texto-suave);
+}
+
+.aviso-cookies a {
+  color: var(--color-primario);
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .aviso-cookies {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

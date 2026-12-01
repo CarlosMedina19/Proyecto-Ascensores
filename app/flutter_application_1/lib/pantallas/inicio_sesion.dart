@@ -14,6 +14,7 @@ import '../estado/sesion.dart';
 import '../tema.dart';
 import '../widgets/comunes.dart';
 import '../widgets/puertas.dart';
+import 'legal.dart';
 
 /// RF-001: inicio de sesión con el correo y la contraseña de la cuenta.
 class PantallaInicioSesion extends StatefulWidget {
@@ -200,6 +201,14 @@ class _PantallaInicioSesionState extends State<PantallaInicioSesion> {
                         icon: const Icon(Icons.dns_outlined, size: 16),
                         label: Text('Servidor: ${Uri.tryParse(context.read<Sesion>().repositorio.api.urlBase)?.authority ?? ''}'),
                       ),
+                    ),
+                    // Términos y política de datos (se abren en el navegador).
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      children: [
+                        TextButton(onPressed: () => abrirDocumentoLegal(context, 'terminos'), child: const Text('Términos')),
+                        TextButton(onPressed: () => abrirDocumentoLegal(context, 'tratamiento-datos'), child: const Text('Datos personales')),
+                      ],
                     ),
                   ],
                 ),

@@ -64,6 +64,7 @@ class EmergenciaService
                 'minutos_objetivo' => $minutos,
                 'reportada_en' => now(),
                 'registrada_por' => Auth::id(),
+                'autorizacion_datos_en' => ! empty($datos['autorizacion_datos']) ? now() : null,
             ]);
             $emergencia->seguimientos()->create([
                 'estado' => 'reportada',
