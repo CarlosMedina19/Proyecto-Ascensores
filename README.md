@@ -70,4 +70,10 @@ Laravel · PostgreSQL · React · Flutter · FastAPI · Reverb (WebSocket) · Do
 
 ## Autores
 
-[Nombres del equipo] — Programa: [nombre del programa], ficha [número], SENA · Proyecto formativo
+- Carlos Medina — Product Owner y desarrollo
+- Juan Saavedra — Scrum Master y desarrollo
+- Maicol Soler — Desarrollo
+- Johan Andrade — Desarrollo
+- Juan Mur — Desarrollo
+
+Análisis y Desarrollo de Software, ficha 3172409 — SENA · Instructor: Jorge Yesid Vasquez Rey · Proyecto formativo
