@@ -372,7 +372,7 @@ cambiar cada contraseña); los tokens de sesión siguen funcionando.
 
 ## Documentación de la API
 
-`openapi.json` (OpenAPI 3.1) describe las 118 rutas con sus parámetros, validaciones y respuestas. Se genera
+`openapi.json` (OpenAPI 3.1) describe las 171 rutas (218 operaciones) con sus parámetros, validaciones y respuestas. Se genera
 desde el código con [Scramble](https://scramble.dedoc.co) (solo en desarrollo):
 
 ```sh
@@ -383,10 +383,10 @@ docker exec ascensores_app php artisan scramble:export --path=openapi.json   # r
 ## Pruebas
 
 ```sh
-docker exec ascensores_app php artisan test     # backend: 153 pruebas (base ascensores_test)
-cd frontend && npm test                          # 48 pruebas
-cd app/flutter_application_1 && flutter test     # 30 pruebas
-cd analitica && python -m pytest pruebas         # 4 pruebas del microservicio de analítica
+docker exec ascensores_app php artisan test     # backend: 285 pruebas (base ascensores_test)
+cd frontend && npm test                          # 80 pruebas
+cd app/flutter_application_1 && flutter test     # 63 pruebas
+cd analitica && python -m pytest pruebas         # 28 pruebas del microservicio de analítica
 ```
 
 ## Detalles del backend

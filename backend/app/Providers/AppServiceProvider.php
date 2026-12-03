@@ -189,7 +189,7 @@ class AppServiceProvider extends ServiceProvider
         // directamente sobre el documento generado.
         Scramble::configure()->withDocumentTransformers(function ($documento) {
             $documento->info->title = 'SIGMA API';
-            $documento->info->setVersion('1.1');
+            $documento->info->setVersion('1.5');
             $documento->info->setDescription('API de SIGMA (Sistema Integral de Gestión y Mantenimiento de Ascensores). '
                 .'Todas las rutas, salvo el ingreso, la recuperación de contraseña y el reporte por código QR, '
                 .'exigen el token que entrega POST /v1/iniciar-sesion en el encabezado Authorization: Bearer. '
